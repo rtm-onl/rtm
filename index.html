@@ -280,6 +280,10 @@ select.inp{background-image:linear-gradient(45deg,transparent 50%,var(--ink-2) 5
 .btn.quiet:hover{background:var(--wash)}
 .btn.danger{background:none;color:var(--danger);border-color:transparent;margin-left:auto;padding:0 6px}
 .btn.wide{width:100%;margin-top:16px}
+.acct{display:flex;flex-direction:column;gap:10px}
+.acct-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+.acct-row .btn.danger{margin-left:0}
+.acct-row .link{padding-left:0}
 
 @media (max-width:479px){
   .span-label .long{display:none}
@@ -410,6 +414,8 @@ try { var t = JSON.parse(localStorage.getItem('bioritmy.v1') || '{}').theme; if 
   </div>
 </dialog>
 
+<script>window.RTM_FIREBASE = {"apiKey": "AIzaSyAW5KPI5YPbawEdZXih5TFpp2NwPBdPuXI", "authDomain": "rhythms-online.firebaseapp.com", "projectId": "rhythms-online", "storageBucket": "rhythms-online.firebasestorage.app", "messagingSenderId": "649403728239", "appId": "1:649403728239:web:25aa8d30d5b006d3e2689a"};</script>
+<script src="cloud.js"></script>
 <script>
 (() => {
 'use strict';
@@ -709,7 +715,8 @@ const cur = () => (state.hover == null ? state.sel : state.hover);
 const atHome = () => state.sel === state.today && state.start === state.today - TODAY_INDEX;
 
 /* ------------------------------------------------------------------ storage: the list lives in the viewer's private part of the artifact database */
-const store = { mode: 'boot', uid: null, doc: null, synced: false, busy: false, dirty: false, retried: false, slow: false, timer: null, inClaude: false };
+const store = { mode: 'boot', uid: null, doc: null, synced: false, busy: false, dirty: false, retried: false, slow: false, timer: null, inClaude: false, pending: null, wiping: false };
+const site = () => (window.claude ? null : window.rtmCloud || null);   // the standalone site's own account (Google sign-in), absent inside Claude
 const canEdit = () => store.mode === 'local' || (store.mode === 'cloud' && store.synced);
 function cacheList() { lsSet({ list: serialize(), uid: store.mode === 'local' ? null : store.uid }); }
 function applyList(raw) {
@@ -727,18 +734,34 @@ function goLocal() {
 }
 async function connect() {
   const c = window.claude;
-  if (!c || typeof c.use !== 'function') return goLocal();
+  if (!c || typeof c.use !== 'function') {
+    const rc = site();
+    if (!rc) return goLocal();
+    let user = null;
+    try { user = await rc.ready; } catch (e) { user = null; }
+    if (!user) return goLocal();
+    let doc = null;
+    try { doc = rc.doc(user.uid); } catch (e) { doc = null; }
+    if (!doc) return goLocal();
+    return attach(user.uid, doc);
+  }
   store.inClaude = true;
   let db = null, uid = null;
   try { const r = await Promise.all([c.use('db'), c.use('user')]); db = r[0]; uid = r[1] ? await r[1].id() : null; } catch (e) { db = null; }
   if (!db || !uid) return goLocal();
+  let doc = null;
+  try { doc = db.doc('data/users/' + uid + '/people'); } catch (e) { return goLocal(); }
+  return attach(uid, doc);
+}
+function attach(uid, doc) {
   const cached = lsGet();
+  if (!cached.uid && state.people.length) store.pending = serialize();   // a list made in this browser before signing in joins the account's list
   if (cached.uid && cached.uid !== uid) {     // another account used this browser: its copy is not ours to show or to save
     lsSet({ list: null, uid: null, p1: null, p2: null });
     state.people = []; state.groups = []; state.p1 = state.p2 = null; state.ready = false; renderAll();
   }
   store.uid = uid;
-  try { store.doc = db.doc('data/users/' + uid + '/people'); } catch (e) { return goLocal(); }
+  store.doc = doc;
   store.timer = setTimeout(() => { store.timer = null; store.slow = true; state.ready = true; renderAll(); }, 10000);
   store.doc.onSnapshot(onSnap, onSnapError);
 }
@@ -747,24 +770,42 @@ function settle() {
   store.slow = false; store.mode = 'cloud'; store.synced = true;
 }
 function onSnap(snap) {
+  if (store.wiping) return;
   const definitive = !snap.metadata || !snap.metadata.fromCache;
   if (snap.exists) {
     if (store.busy || store.dirty) return;     // our own newer edit is on its way
     if (definitive) settle();
-    applyList(snap.data());
+    const data = snap.data();
+    if (definitive && store.pending) { const merged = mergeLists(data, store.pending); store.pending = null; applyList(merged); save(); return; }
+    applyList(data);
     cacheList();
     if (definitive) { renderFoot(); if (state.sheet && dlg.open) renderSheet(); }
   } else if (definitive) {
     settle();
+    store.pending = null;
     if (state.people.length) save();           // a list made in this browser before the database was reachable moves to the account
     else { state.ready = true; renderAll(); }
   }
+}
+function mergeLists(base, extra) {             // people from this browser are added to the account's list unless the same name and birth date are already there
+  const a = normalize(base), b = normalize(extra), seen = new Set(a.people.map(p => p.name + '|' + p.birth));
+  const gids = new Set(a.groups.map(g => g.id));
+  for (const p of b.people) {
+    if (seen.has(p.name + '|' + p.birth)) continue;
+    let gid = p.group;
+    if (!gids.has(gid)) { const g = b.groups.find(x => x.id === gid); if (g && !a.groups.some(x => x.name === g.name && g.name)) { a.groups.push({ id: g.id, name: g.name }); gids.add(g.id); } else gid = (a.groups.find(x => g && x.name === g.name) || a.groups[0] || {}).id; }
+    if (!gid) { a.groups.push({ id: 'g0', name: '' }); gids.add('g0'); gid = 'g0'; }
+    a.people.push({ id: a.people.some(x => x.id === p.id) ? newId('p') : p.id, name: p.name, birth: p.birth, group: gid });
+    seen.add(p.name + '|' + p.birth);
+  }
+  return pack(a);
 }
 function onSnapError() {
   if (store.timer) { clearTimeout(store.timer); store.timer = null; }
   store.mode = 'readonly'; store.synced = false; state.ready = true; renderAll();
 }
 function save() {
+  if (store.wiping) return;
   cacheList();
   if (store.mode !== 'cloud' || !store.synced || !store.doc) return;
   store.dirty = true; pump();
@@ -1175,8 +1216,35 @@ function renderFoot() {                         // a note appears only when the 
   const THEMES = [['auto', 'Як у системі'], ['light', 'Світла'], ['dark', 'Темна']];
   const kids = [h('div', { class: 'theme' }, h('span', { id: 'theme-label', text: 'Тема' }),
     h('div', { class: 'seg', role: 'group', 'aria-labelledby': 'theme-label' }, ...THEMES.map(t => h('button', { class: 'segbtn', type: 'button', 'data-f': 'theme-' + t[0], 'aria-pressed': state.theme === t[0] ? 'true' : 'false', text: t[1], onclick: () => { setTheme(t[0]); savePrefs(); renderFoot(); const b = document.querySelector('[data-f="theme-' + t[0] + '"]'); if (b) b.focus(); } }))))];
-  if (note) kids.unshift(h('p', { class: 'store-note', text: note }));
+  const rc = site();
+  if (rc) kids.unshift(accountBlock(rc));
+  else if (note) kids.unshift(h('p', { class: 'store-note', text: note }));
   $('#foot').replaceChildren(...kids);
+}
+function accountBlock(rc) {                       // the site only: sign in with Google so the list follows the person to any device
+  const user = rc.user, box = h('div', { class: 'acct' });
+  const privacy = h('a', { class: 'link', href: 'privacy.html', text: 'Як зберігаються дані' });
+  if (!user) {
+    box.append(h('p', { class: 'store-note', text: 'Список людей зберігається лише в цьому браузері. Увійдіть через Google, і він буде з вами на всіх пристроях.' }),
+      h('div', { class: 'acct-row' }, h('button', { class: 'btn quiet', type: 'button', 'data-f': 'signin', text: 'Увійти через Google', onclick: () => rc.signIn().catch(e => { if (e && e.message) alertNote(e.message); }) }), privacy));
+    return box;
+  }
+  const note = store.mode === 'cloud' ? 'Ви увійшли як ' + (user.email || 'користувач Google') + '. Список зберігається у вашому акаунті.'
+    : store.mode === 'readonly' || store.slow ? 'Ви увійшли як ' + (user.email || 'користувач Google') + '. Сховище зараз недоступне, показую збережену копію списку.'
+    : 'Ви увійшли як ' + (user.email || 'користувач Google') + '.';
+  box.append(h('p', { class: 'store-note', text: note }),
+    h('div', { class: 'acct-row' },
+      h('button', { class: 'btn quiet', type: 'button', 'data-f': 'signout', text: 'Вийти', onclick: () => { lsSet({ list: null, uid: null, p1: null, p2: null }); rc.signOut(); } }),
+      h('button', { class: 'btn danger', type: 'button', 'data-f': 'wipe', text: 'Видалити мої дані', onclick: () => {
+        if (!window.confirm('Видалити ваш список людей з акаунта назавжди? Повернути його буде неможливо.')) return;
+        store.wiping = true; lsSet({ list: null, uid: null, p1: null, p2: null }); rc.wipe(store.doc);
+      } }),
+      privacy));
+  return box;
+}
+function alertNote(text) {
+  const n = h('p', { class: 'store-note', text: 'Увійти не вдалося: ' + text });
+  $('#foot').prepend(n); setTimeout(() => n.remove(), 8000);
 }
 
 /* ------------------------------------------------------------------ moving through time */
