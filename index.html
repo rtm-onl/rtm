@@ -1419,7 +1419,18 @@ document.addEventListener('visibilitychange', () => {   // a page left open past
 });
 
 /* ------------------------------------------------------------------ start */
+function takeImport() {                        // the site only: a link ending in #import=… brings a list into this browser; signing in then adds it to the account
+  if (!site() || !/^#import=/.test(location.hash)) return;
+  try {
+    const bin = atob(decodeURIComponent(location.hash.slice(8)).replace(/-/g, '+').replace(/_/g, '/'));
+    const raw = JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0))));
+    const n = normalize(raw);
+    if (n.people.length) lsSet({ list: pack(n), uid: null, p1: n.people[0].id, p2: n.people[1] ? n.people[1].id : null, view: 'p1' });
+  } catch (e) { /* a broken link changes nothing */ }
+  try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { location.hash = ''; }
+}
 function start(saved) {
+  takeImport();
   const s = lsGet();
   if (s.view === 'p1' || s.view === 'p2' || s.view === 'both') state.view = s.view;
   state.p1 = typeof s.p1 === 'string' ? s.p1 : null;

@@ -14,7 +14,7 @@
     .then(function () { return Promise.all([load(base + 'firebase-auth-compat.js'), load(base + 'firebase-firestore-compat.js')]); })
     .then(function () {
       firebase.initializeApp(cfg);
-      try { firebase.firestore().settings({ ignoreUndefinedProperties: true }); } catch (e) { /* already set */ }
+      firebase.auth().getRedirectResult().catch(function () { /* a sign-in that came back by redirect and failed: the page stays signed out */ });
       return firebase;
     });
   api.ready = libs.then(function (fb) {
