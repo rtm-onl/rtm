@@ -1,0 +1,1440 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Біоритми</title>
+<style>
+/* The typeface is a file of this artifact: Fixel by MacPaw and the AlfaBravo studio, Kyiv (SIL OFL 1.1, see fonts/OFL.txt).
+   One variable file: the text runs in the narrower Text width, headlines and numbers in the wider Display width. */
+@font-face{font-family:"Fixel";font-style:normal;font-weight:100 900;font-stretch:87.5% 100%;font-display:swap;src:url(fonts/fixel-var.woff2) format("woff2")}
+
+:root{
+  /* Colour is spent on the four curves and their marks only. Everything else is neutral: a cool paper, white tables, ink.
+     Today is a lit pane on the chart, without a colour of its own. */
+  --bg:#f2f3f7;
+  --card:#ffffff;
+  --plot:#ffffff;
+  --ink:#10131c;
+  --ink-2:#454a59;
+  --ink-3:#656c7e;
+  --line:#e4e7ee;
+  --line-2:#c6ccd8;
+  --zero:#8d94a6;
+  --wash:rgb(16 19 28 / .06);
+  --track:#e4e7ee;
+  --raise:#ffffff;
+  --lens-a:rgb(52 66 110 / .13);
+  --lens-b:rgb(52 66 110 / .03);
+  --lens-edge:rgb(52 66 110 / .24);
+  --zone-pit:rgb(241 69 59 / .11);--zone-rise:rgb(23 164 120 / .13);
+  --shadow:0 1px 2px rgb(16 19 28 / .05),0 10px 28px -16px rgb(16 19 28 / .22);
+  --c-phys:#f1453b;
+  --c-emo:#17a478;
+  --c-int:#2773ee;
+  --c-intu:#af45bd;
+  --c-sum:#10131c;
+  --danger:#c62828;
+  --font:"Fixel",system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#090a0f;--card:#14161e;--plot:#14161e;--ink:#f1f2f6;--ink-2:#b5bac8;--ink-3:#8b91a3;--line:#242835;--line-2:#3a4052;--zero:#666d83;
+    --wash:rgb(241 242 246 / .09);--track:#1a1d27;--raise:#31364a;
+    --lens-a:rgb(255 255 255 / .16);--lens-b:rgb(255 255 255 / .03);--lens-edge:rgb(255 255 255 / .30);--zone-pit:rgb(250 93 50 / .16);--zone-rise:rgb(9 183 126 / .16);
+    --shadow:0 0 0 1px #20232e;
+    --c-phys:#fa5d32;--c-emo:#09b77e;--c-int:#629cf1;--c-intu:#ab4adc;--c-sum:#f1f2f6;--danger:#ff8a80;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#090a0f;--card:#14161e;--plot:#14161e;--ink:#f1f2f6;--ink-2:#b5bac8;--ink-3:#8b91a3;--line:#242835;--line-2:#3a4052;--zero:#666d83;
+  --wash:rgb(241 242 246 / .09);--track:#1a1d27;--raise:#31364a;
+  --lens-a:rgb(255 255 255 / .16);--lens-b:rgb(255 255 255 / .03);--lens-edge:rgb(255 255 255 / .30);--zone-pit:rgb(250 93 50 / .16);--zone-rise:rgb(9 183 126 / .16);
+  --shadow:0 0 0 1px #20232e;
+  --c-phys:#fa5d32;--c-emo:#09b77e;--c-int:#629cf1;--c-intu:#ab4adc;--c-sum:#f1f2f6;--danger:#ff8a80;
+  color-scheme:dark;
+}
+
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;background:var(--bg);overscroll-behavior:none}
+body{margin:0;min-height:100vh;min-height:100dvh;overscroll-behavior:none;background:var(--bg);color:var(--ink);font:400 16px/1.45 var(--font);font-stretch:87.5%;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+button,input,select{font:inherit;font-stretch:inherit;color:inherit;letter-spacing:inherit}
+button{-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.vh{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+.page{max-width:760px;margin:0 auto;padding:12px 16px 40px;display:flex;flex-direction:column;gap:22px}
+#app{display:flex;flex-direction:column;gap:22px;min-width:0}
+.msg{margin:28px 0 0;display:flex;flex-direction:column;gap:14px;align-items:flex-start;max-width:44ch;color:var(--ink-2)}
+.msg strong{font-size:26px;font-weight:750;font-stretch:100%;line-height:1.15;letter-spacing:-.015em;color:var(--ink)}
+.card{background:var(--card);border-radius:20px;box-shadow:var(--shadow)}
+.sec{margin:0;font-size:20px;font-weight:750;font-stretch:100%;line-height:1.2;letter-spacing:-.01em}
+.sec-sub{color:var(--ink-2);font-size:14.5px;white-space:nowrap}
+
+/* who is shown */
+.who-block{display:flex;flex-direction:column;gap:8px}
+.tabs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:4px;padding:4px;background:var(--track);border-radius:15px}
+.tab{appearance:none;background:none;border:0;border-radius:11px;min-height:40px;padding:6px 14px;font-size:16px;font-weight:600;line-height:1.15;color:var(--ink-2);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tab[aria-selected="true"]{background:var(--raise);color:var(--ink);box-shadow:0 1px 3px rgb(16 19 28 / .14)}
+.tab:disabled{opacity:.45;cursor:default}
+.who{display:flex;flex-direction:column;padding:0 4px}
+.who-row{display:grid;grid-template-columns:28px minmax(0,1fr) auto;align-items:center;column-gap:8px;min-height:40px}
+.who-text{display:flex;flex-wrap:wrap;column-gap:10px;align-items:baseline;min-width:0}
+.who-name{font-weight:650;overflow-wrap:anywhere}
+.who-birth{color:var(--ink-2);font-size:14.5px;white-space:nowrap}
+.link{appearance:none;background:none;border:0;padding:9px 0 9px 8px;color:var(--ink);font-size:14.5px;font-weight:500;text-decoration:underline;text-decoration-color:var(--line-2);text-decoration-thickness:1.5px;text-underline-offset:4px;cursor:pointer}
+.link:disabled{color:var(--ink-3);text-decoration:none;cursor:default}
+.key{display:block;overflow:visible}
+.key line{stroke-width:2.5;stroke-linecap:round}
+.key.sum line{stroke-width:3.5}
+.key.p2 line{stroke-dasharray:5 4;stroke-linecap:butt}
+.key.ink line{stroke:var(--ink)}
+
+/* the chart */
+.plot{background:var(--plot);border-radius:22px;box-shadow:var(--shadow);margin:0 -6px;padding:4px 0 2px}
+.chart{position:relative;touch-action:pan-y;-webkit-user-select:none;user-select:none;cursor:crosshair;border-radius:22px}
+.chart svg{display:block}
+.chart text{font-family:var(--font);font-stretch:87.5%}
+.lens{stroke:var(--lens-edge);stroke-width:1}
+.zone.pit{fill:var(--zone-pit)}
+.zone.rise{fill:var(--zone-rise)}
+.lens-a{stop-color:var(--lens-a)}
+.lens-b{stop-color:var(--lens-b)}
+.g{stroke:var(--line);stroke-width:1}
+.zero{stroke:var(--zero);stroke-width:1}
+.cx{fill:var(--plot);stroke-width:2}
+.tick{stroke:var(--line-2);stroke-width:1}
+.ax{fill:var(--ink-3);font-size:12px}
+.ln{fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.ln.sum{stroke-width:3.4}
+.ln.p2{stroke-dasharray:7 5;stroke-linecap:butt}
+.ln.p2.sum{stroke-dasharray:10 6}
+.s-phys{stroke:var(--c-phys)}.s-emo{stroke:var(--c-emo)}.s-int{stroke:var(--c-int)}.s-intu{stroke:var(--c-intu)}.s-sum{stroke:var(--c-sum)}
+.f-phys{fill:var(--c-phys)}.f-emo{fill:var(--c-emo)}.f-int{fill:var(--c-int)}.f-intu{fill:var(--c-intu)}.f-sum{fill:var(--c-sum)}
+.b-phys{background:var(--c-phys)}.b-emo{background:var(--c-emo)}.b-int{background:var(--c-int)}.b-intu{background:var(--c-intu)}
+#svgbox{position:relative}
+.mk-layer{position:absolute;left:0;top:0;pointer-events:none}
+.dot{stroke:var(--plot);stroke-width:2}
+.dot.p2{fill:var(--plot)}
+.dot.p2.s-phys{stroke:var(--c-phys)}.dot.p2.s-emo{stroke:var(--c-emo)}.dot.p2.s-int{stroke:var(--c-int)}.dot.p2.s-intu{stroke:var(--c-intu)}.dot.p2.s-sum{stroke:var(--c-sum)}
+.mkline{stroke:var(--ink);stroke-width:1.5}
+.tag{position:absolute;top:6px;left:0;padding:3px 10px 4px;border-radius:999px;background:var(--ink);color:var(--card);font-size:13px;font-weight:600;line-height:1.2;white-space:nowrap;pointer-events:none}
+.nowcap{position:absolute;top:6px;left:0;padding:3px 9px 4px;border-radius:999px;background:var(--track);color:var(--ink-2);font-size:13px;font-weight:500;line-height:1.2;white-space:nowrap;pointer-events:none}
+.span{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;column-gap:4px;padding:0 6px}
+.span-label{text-align:center;color:var(--ink-2);font-size:14.5px;line-height:1.2}
+.span-label .short{display:none;white-space:nowrap}
+.ghost{appearance:none;background:none;border:0;min-height:44px;padding:6px 8px;display:inline-flex;align-items:center;gap:4px;font-size:15px;font-weight:500;cursor:pointer;border-radius:12px}
+.ghost:hover{background:var(--wash)}
+.ico{flex:none;display:block}
+
+/* the selected day */
+.day{display:flex;flex-direction:column;gap:12px}
+.day-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;padding:0 4px}
+.date{margin:0;font-size:28px;font-weight:780;font-stretch:100%;line-height:1.1;letter-spacing:-.02em;text-wrap:balance}
+.day-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.stepper{display:inline-flex;align-items:stretch;background:var(--card);border-radius:12px;box-shadow:var(--shadow)}
+.sq{appearance:none;width:38px;height:42px;display:inline-flex;align-items:center;justify-content:center;background:none;border:0;cursor:pointer;border-radius:12px}
+.sq:hover,.todaybtn:not(:disabled):hover{background:var(--wash)}
+.jump{appearance:none;-webkit-appearance:none;height:42px;width:150px;min-width:0;margin:0;border:0;border-left:1px solid var(--line);border-right:1px solid var(--line);border-radius:0;background:none;padding:0 6px;font-size:16px;font-weight:500;text-align:center}
+.jump:focus-visible,.sq:focus-visible{position:relative;z-index:1}
+.todaybtn{appearance:none;height:42px;display:inline-flex;align-items:center;gap:8px;background:var(--card);border:0;border-radius:12px;box-shadow:var(--shadow);padding:0 12px 0 10px;font-weight:500;cursor:pointer}
+.todaybtn::before{content:"";width:9px;height:20px;border-radius:4px;background:linear-gradient(var(--lens-a),var(--lens-b));box-shadow:inset 0 0 0 1px var(--lens-edge)}
+.todaybtn:disabled{background:none;box-shadow:none;color:var(--ink-2);padding-left:2px;cursor:default}
+.lived{display:flex;flex-direction:column;gap:3px;color:var(--ink-2);font-size:15px;padding:0 4px}
+.lived-row{display:grid;grid-template-columns:30px minmax(0,1fr);align-items:baseline;column-gap:10px}
+.lived-row .key{align-self:center}
+.lived-text{display:flex;flex-wrap:wrap;column-gap:8px;min-width:0}
+.lived-name{font-weight:650;color:var(--ink);overflow-wrap:anywhere}
+
+/* the day in numbers: one row per rhythm */
+.rows{display:flex;flex-direction:column;padding:4px 14px 4px 8px}
+.blk{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;column-gap:6px;min-height:60px;padding:7px 0;border-top:1px solid var(--line)}
+.blk:first-child{border-top:0}
+.rows.both .blk{grid-template-columns:44px minmax(0,1fr) 62px 62px;column-gap:6px}
+.rows.both .val{font-size:19px;gap:0}
+.rows.both .val .ico{display:none}
+.rows.both .nm-name{font-size:16.5px}
+.blk.cols{min-height:0;padding:10px 0 8px;border-top:0}
+.blk.cols + .blk{border-top:0}
+.colhead{display:flex;flex-direction:column;align-items:flex-end;gap:5px;min-width:0;font-size:13.5px;font-weight:600;line-height:1.15;color:var(--ink-2)}
+.colhead span{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tog{appearance:none;background:none;border:0;width:44px;height:46px;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;border-radius:12px}
+.tog:hover{background:var(--wash)}
+.dial{display:block;overflow:visible}
+.dial .arc{fill:none;stroke-width:2.6;stroke-linecap:round}
+.dial .arc.up{opacity:.7}
+.dial .arc.dn{opacity:.26}
+.dial .dd{stroke:var(--card);stroke-width:2}
+.dial .dd.p2{fill:var(--card);stroke-width:2.2}
+.dial .dd.p2.s-phys{stroke:var(--c-phys)}.dial .dd.p2.s-emo{stroke:var(--c-emo)}.dial .dd.p2.s-int{stroke:var(--c-int)}.dial .dd.p2.s-intu{stroke:var(--c-intu)}
+.nm{display:flex;flex-direction:column;gap:1px;min-width:0;line-height:1.25}
+.nm-name{font-size:17px;font-weight:650}
+.sub{display:flex;align-items:center;gap:6px;color:var(--ink-2);font-size:14px}
+.sub.crit{color:var(--ink);font-weight:650}
+.vals{display:flex;flex-direction:column;align-items:flex-end;gap:1px;line-height:1.25}
+.val{display:inline-flex;align-items:center;justify-content:flex-end;gap:6px;font-size:21px;font-weight:720;font-stretch:100%;letter-spacing:-.01em;white-space:nowrap}
+.val .ico{color:var(--ink-3)}
+.cyc{color:var(--ink-3);font-size:13px;white-space:nowrap}
+.blk.off .nm,.blk.off .vals,.blk.off > .val{opacity:.42}
+.blk.off .dial .arc,.blk.off .key line{stroke:var(--ink-3)}
+.blk.off .dial .dd{fill:var(--ink-3)}
+.blk.off .dial .dd.p2{fill:var(--card);stroke:var(--ink-3)}
+
+/* the balance of phases for the charted period */
+.tables{display:flex;flex-direction:column;gap:22px;min-width:0}
+.bal{display:flex;flex-direction:column;gap:10px;min-width:0}
+.bal-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 12px;padding:0 4px}
+.bal-grid{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;column-gap:14px;row-gap:0;padding:10px 16px 12px}
+.bal-grid.both{grid-template-columns:26px minmax(0,1fr) auto auto}
+.bal-grid.both .bal-name{grid-column:1/-1;padding:9px 0 1px}
+.bal-who{min-width:0;padding:5px 0;color:var(--ink-2);font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bal-pad{grid-column:1/-1;height:6px}
+.bal-th{color:var(--ink-3);font-size:13px;line-height:1.2;padding-bottom:4px}
+.bal-th{text-align:right}
+.bal-name{font-size:16px;font-weight:600;line-height:1.25;padding:9px 6px 7px 0;white-space:nowrap}
+.bal-n{font-size:16px;font-weight:650;font-stretch:100%;white-space:nowrap}
+.bal-n{text-align:right}
+.bal-n.minus{color:var(--ink-2);font-weight:500}
+.bar{grid-column:1/-1;display:flex;gap:2px;height:8px;min-width:0;margin:0 0 11px}
+.bar i{display:block;min-width:2px;height:8px;border-radius:2px}
+.bar i:first-child{border-radius:4px 2px 2px 4px}
+.bar i:last-child{border-radius:2px 4px 4px 2px;opacity:.26}
+.bal-note{margin:0;padding:0 4px;color:var(--ink-2);font-size:14.5px;line-height:1.42;max-width:60ch}
+.bal-sep{grid-column:1/-1;height:1px;background:var(--line)}
+
+/* the reading of the day */
+.read{display:flex;flex-direction:column;gap:14px;padding:0 4px}
+.read-list{display:flex;flex-direction:column;gap:16px;max-width:62ch}
+#tri{gap:2px}
+.rd{display:flex;flex-direction:column;gap:4px}
+.rd p{margin:0}
+.rd-h{margin:0;display:flex;align-items:center;gap:9px;font-size:17px;font-weight:650;line-height:1.25}
+.state{display:flex;align-items:center;gap:7px;font-weight:650;line-height:1.3}
+.who2{line-height:1.4}
+.who2 b{font-weight:650}
+.todo{line-height:1.4}
+.todo b{font-weight:650}
+.say{line-height:1.46}
+.next{color:var(--ink-2);font-size:14.5px;line-height:1.42}
+.scale{display:flex;flex-direction:column;gap:9px;max-width:62ch;border-top:1px solid var(--line-2);padding-top:14px}
+.scale p{margin:0}
+.scale-title{font-weight:650}
+.seg{display:inline-flex;flex-wrap:wrap;gap:4px;padding:4px;background:var(--track);border-radius:14px;align-self:flex-start}
+.segbtn{appearance:none;background:none;border:0;border-radius:10px;min-height:38px;padding:0 13px;font-size:14.5px;font-weight:500;color:var(--ink-2);cursor:pointer}
+.segbtn[aria-pressed="true"]{background:var(--raise);color:var(--ink);font-weight:650;box-shadow:0 1px 3px rgb(16 19 28 / .14)}
+.tri-h{margin:4px 0 0;font-size:17px;font-weight:650;line-height:1.25}
+.tri-gap{margin-top:14px}
+.tri-to{font-size:16px}
+.tri-line{margin:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px;line-height:1.5}
+.tri-line .link{padding:2px 0;font-size:16px}
+.tri-age{color:var(--ink-2);font-size:14.5px}
+.hint{margin:0;padding:0 4px;color:var(--ink-3);font-size:13.5px;line-height:1.45;max-width:60ch}
+
+.foot{display:flex;flex-direction:column;gap:12px;padding:0 4px}
+.foot p{margin:0;max-width:60ch;color:var(--ink-2);font-size:14.5px;line-height:1.45}
+.theme{display:flex;flex-wrap:wrap;align-items:center;gap:10px;color:var(--ink-2);font-size:14.5px}
+
+/* list of people */
+dialog.sheet{border:0;padding:0;background:var(--card);color:var(--ink);width:100%;max-width:520px;max-height:88vh;max-height:88dvh;margin:auto auto 0;border-radius:24px 24px 0 0;overflow:hidden}
+dialog.sheet::backdrop{background:rgb(4 6 12 / .5)}
+@media (min-width:640px){dialog.sheet{margin:auto;border-radius:24px}}
+.sheet-in{display:flex;flex-direction:column;max-height:88vh;max-height:88dvh;outline:none}
+.sheet-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 8px 10px 18px;border-bottom:1px solid var(--line)}
+.sheet-title{margin:0;font-size:23px;font-weight:780;font-stretch:100%;line-height:1.15;letter-spacing:-.015em}
+.sheet-body{overflow-y:auto;padding:2px 18px 22px;overscroll-behavior:contain}
+.note{margin:12px 0 0;color:var(--ink-2);font-size:15px}
+.cap{margin:10px 0 -8px;text-align:right;color:var(--ink-3);font-size:13px;padding-right:44px}
+.grp-head{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:40px;margin-top:14px;border-bottom:1px solid var(--line-2);color:var(--ink-2);font-size:14.5px;font-weight:600}
+.grp-head .link{font-size:14px;font-weight:400;padding:8px 0 8px 8px}
+.grp-form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:14px;padding-bottom:8px;border-bottom:1px solid var(--line-2)}
+.person{display:grid;grid-template-columns:minmax(0,1fr) auto 44px;align-items:center;border-bottom:1px solid var(--line)}
+.pick{appearance:none;background:none;border:0;display:grid;grid-template-columns:24px minmax(0,1fr);align-items:center;text-align:left;padding:8px 0;min-height:54px;cursor:pointer;border-radius:10px}
+.pick .pn{display:block;font-weight:500;line-height:1.2;overflow-wrap:anywhere}
+.pick .pb{display:block;color:var(--ink-2);font-size:14px;line-height:1.3}
+.pick[aria-pressed="true"] .pn{font-weight:700}
+.psum{padding:0 4px 0 8px;color:var(--ink-2);font-size:15px;font-stretch:100%}
+.iconbtn{appearance:none;background:none;border:0;width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;border-radius:12px;color:var(--ink-2)}
+.iconbtn:hover{background:var(--wash);color:var(--ink)}
+.form{display:flex;flex-direction:column;gap:14px;padding-top:14px}
+.field{display:flex;flex-direction:column;gap:6px}
+.field label{font-size:14px;font-weight:600;color:var(--ink-2)}
+.inp{appearance:none;-webkit-appearance:none;height:48px;width:100%;border:1px solid var(--line-2);border-radius:12px;background:var(--card);padding:0 12px;font-size:17px}
+select.inp{background-image:linear-gradient(45deg,transparent 50%,var(--ink-2) 50%),linear-gradient(135deg,var(--ink-2) 50%,transparent 50%);background-position:calc(100% - 19px) 21px,calc(100% - 13px) 21px;background-size:6px 6px;background-repeat:no-repeat;padding-right:36px}
+.err{margin:0;color:var(--danger);font-size:15px}
+.actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:2px}
+.btn{appearance:none;height:48px;padding:0 20px;border-radius:14px;border:1px solid var(--ink);background:var(--ink);color:var(--card);font-weight:650;cursor:pointer}
+.btn.quiet{background:none;color:var(--ink);border-color:var(--line-2)}
+.btn.quiet:hover{background:var(--wash)}
+.btn.danger{background:none;color:var(--danger);border-color:transparent;margin-left:auto;padding:0 6px}
+.btn.wide{width:100%;margin-top:16px}
+.acct{display:flex;flex-direction:column;gap:10px}
+.acct-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+.acct-row .btn.danger{margin-left:0}
+.acct-row .link{padding-left:0}
+
+@media (max-width:479px){
+  .span-label .long{display:none}
+  .span-label .short{display:inline}
+}
+@media (max-width:379px){
+  .date{font-size:25px}
+  .rows.both .blk{grid-template-columns:40px minmax(0,1fr) 58px 58px}
+  .rows.both .tog{width:40px}
+  .rows.both .val{font-size:18px}
+  .rows.both .nm-name{font-size:15.5px}
+  .val{font-size:19.5px}
+  .bal-grid{column-gap:8px;padding-left:14px;padding-right:14px}
+}
+@media (max-width:349px){
+  .span .ghost span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .span .ghost{min-width:44px;justify-content:center}
+  .rows{padding-right:10px}
+  .rows.both .blk{grid-template-columns:38px minmax(0,1fr) 52px 52px;column-gap:4px}
+  .rows.both .tog{width:38px}
+  .rows.both .val{font-size:17px}
+  .val{font-size:18.5px}
+  .nm-name{font-size:16px}
+  .rows.both .nm-name{font-size:14.5px}
+  .segbtn{padding:0 9px}
+  .bal-th{font-size:12px}
+  .bal-grid{column-gap:8px}
+  .bal-name{font-size:13.5px}
+}
+@media (min-width:640px){
+  .page{padding-top:18px;gap:26px}
+  #app{gap:26px}
+  .plot{margin:0}
+  .date{font-size:33px}
+}
+@media (min-width:720px){
+  .bal{max-width:520px}
+}
+@media (prefers-reduced-motion:no-preference){
+  .tab,.segbtn,.sq,.ghost,.tog{transition:background-color .15s ease,color .15s ease}
+}
+</style>
+<script>
+// a theme chosen on this device is applied before the first paint
+try { var t = JSON.parse(localStorage.getItem('bioritmy.v1') || '{}').theme; if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t); } catch (e) { /* storage may be unavailable */ }
+</script>
+</head>
+<body>
+<div class="page">
+  <h1 class="vh">Біоритми</h1>
+  <div class="msg" id="msg">Завантажую список людей…</div>
+
+  <div id="app" hidden>
+    <div class="who-block">
+      <div class="tabs" role="tablist" aria-label="Чиї біоритми показати">
+        <button class="tab" role="tab" type="button" id="tab-p1" data-view="p1"></button>
+        <button class="tab" role="tab" type="button" id="tab-p2" data-view="p2"></button>
+        <button class="tab" role="tab" type="button" id="tab-both" data-view="both">Разом</button>
+      </div>
+      <div class="who" id="who"></div>
+    </div>
+
+    <section class="plot" aria-label="Графік на 31 день">
+      <div class="chart" id="chart" tabindex="0" role="slider" aria-label="Обраний день на графіку" aria-valuemin="0" aria-valuemax="30">
+        <div id="svgbox"></div>
+        <div class="tag" id="tag" hidden></div>
+        <div class="nowcap" id="cap" hidden>сьогодні</div>
+      </div>
+      <div class="span">
+        <button class="ghost" type="button" id="prev" aria-label="На тиждень раніше"></button>
+        <span class="span-label" id="span"><span class="long"></span><span class="short"></span></span>
+        <button class="ghost" type="button" id="next" aria-label="На тиждень пізніше"></button>
+      </div>
+    </section>
+
+    <div class="tables">
+      <section class="day" aria-label="Обраний день у числах">
+        <div class="day-head">
+          <h2 class="date" id="date"></h2>
+          <div class="day-tools">
+            <div class="stepper">
+              <button class="sq" type="button" id="dprev" aria-label="Попередній день"></button>
+              <label class="vh" for="jump">Перейти до дати</label>
+              <input class="jump" id="jump" type="date" min="1900-01-01" max="2199-12-31">
+              <button class="sq" type="button" id="dnext" aria-label="Наступний день"></button>
+            </div>
+            <button class="todaybtn" type="button" id="today">Сьогодні</button>
+          </div>
+        </div>
+        <div class="lived" id="lived"></div>
+        <div class="rows card" id="rows"></div>
+      </section>
+
+    </div>
+
+    <section class="read" aria-labelledby="read-title">
+      <h2 class="sec" id="read-title"></h2>
+      <div class="read-list" id="read"></div>
+    </section>
+
+    <section class="bal" aria-labelledby="bal-title">
+      <div class="bal-head">
+        <h2 class="sec" id="bal-title">Баланс фаз</h2>
+        <span class="sec-sub" id="bal-sub"></span>
+      </div>
+      <div class="card" id="bal"></div>
+      <p class="bal-note">Скільки часу впродовж наступного місяця кожен ритм проводитиме у позитивній фазі, а скільки в негативній.</p>
+    </section>
+
+    <section class="read" id="tri-sec" aria-labelledby="tri-title">
+      <h2 class="sec" id="tri-title">Особливі дати</h2>
+      <div class="read-list" id="tri"></div>
+    </section>
+
+    <p class="hint" id="hint"></p>
+  </div>
+
+  <footer class="foot" id="foot"></footer>
+</div>
+
+<dialog class="sheet" id="sheet" aria-labelledby="sheet-title">
+  <div class="sheet-in" id="sheet-in" tabindex="-1" autofocus>
+    <div class="sheet-head">
+      <h2 class="sheet-title" id="sheet-title"></h2>
+      <button class="iconbtn" type="button" id="sheet-close" aria-label="Закрити"></button>
+    </div>
+    <div class="sheet-body" id="sheet-body"></div>
+  </div>
+</dialog>
+
+<script>
+(() => {
+'use strict';
+
+/* ------------------------------------------------------------------ the model, as in the workbook */
+// Bios.xlsx, sheet "Biorythms": value = SIN(2*PI()*(date - birth date)/period).
+// By the owner's decision of 25.11.2026 the Summary is the mean of the three classical rhythms; the intuitive one stays a line of its own.
+const RHYTHMS = [
+  { key: 'phys', name: 'Фізичний', period: 23 },
+  { key: 'emo', name: 'Емоційний', period: 28 },
+  { key: 'int', name: 'Інтелектуальний', period: 33 },
+  { key: 'intu', name: 'Інтуїтивний', period: 38 },
+];
+const SERIES = RHYTHMS.concat([{ key: 'sum', name: 'Підсумок', period: 0 }]);
+const WINDOW = 31;       // days on the chart (rows 3..33 of the sheet), each drawn in full
+const TODAY_INDEX = 8;   // the sheet centres the window on today + 7, so today is the 9th day
+const DAY_MS = 86400000;
+
+function rhythmsAt(n) {                       // n = days since the birth date (may be fractional for drawing)
+  const v = RHYTHMS.map(r => Math.sin(2 * Math.PI * n / r.period));
+  v.push((v[0] + v[1] + v[2]) / 3);
+  return v;
+}
+
+/* ------------------------------------------------------------------ where a rhythm stands in its cycle */
+// A cycle starts with a crossing into plus (day 1) and crosses back at its middle. The day in which a crossing falls
+// is a critical day: with whole days that is the remainder 0, and T/2 for an even period or (T-1)/2 for an odd one.
+const mod = (n, T) => ((n % T) + T) % T;
+function stateOf(n, T) {
+  const r = mod(n, T), half = T % 2 ? (T - 1) / 2 : T / 2;
+  if (r === 0) return 'up0';
+  if (r === half) return 'down0';
+  if (Math.abs(r - T / 4) <= 0.5) return 'peak';
+  if (Math.abs(r - 3 * T / 4) <= 0.5) return 'trough';
+  if (r < T / 4) return 'rise';
+  if (r < half) return 'fall';
+  return r < 3 * T / 4 ? 'drop' : 'lift';
+}
+const isCrit = s => s === 'up0' || s === 'down0';
+const sideOf = s => (s === 'up0' || s === 'rise' || s === 'peak' || s === 'fall' ? '+' : '-');   // on a critical day: the side the rhythm enters
+function daysTo(n, T, test) { for (let k = 1; k <= T; k++) if (test(stateOf(n + k, T))) return k; return 0; }
+
+const STATE = {
+  up0: 'Критичний день: перехід у позитивну фазу',
+  rise: 'Позитивний, іде вгору',
+  peak: 'Пік',
+  fall: 'Позитивний, іде вниз',
+  down0: 'Критичний день: перехід у негативну фазу',
+  drop: 'Негативний, іде вниз',
+  trough: 'Нижня точка',
+  lift: 'Негативний, іде вгору',
+};
+
+/* What the classical theory reads into each rhythm: plus, minus and the critical day. */
+const MEAN = {
+  phys: {
+    plus: 'Сил і витривалості більше, координація точніша. Навантаження, тренування й дорога даються легше.',
+    minus: 'Організм відновлюється й накопичує сили, втома приходить раніше. Режим на ці дні: менші навантаження, довший сон.',
+    crit: 'Тіло на день-два втрачає рівновагу: реакція й координація нестабільні. Обережність за кермом і в спорті.',
+  },
+  emo: {
+    plus: 'Настрій рівний, з людьми ладнається легко. Добрий час для зустрічей і домовленостей.',
+    minus: 'Більше вразливості й потреби побути наодинці. Гострі розмови варто відкласти.',
+    crit: 'Настрій хиткий, реакції різкіші за звичні. У такий день легко посваритися через дрібницю.',
+  },
+  int: {
+    plus: 'Думка швидка, пам’ять чіпка. Складні задачі й переговори варто ставити на ці дні.',
+    minus: 'Зосередитися важче, нове засвоюється повільніше. Час для звичної роботи й перевірки зробленого.',
+    crit: 'Увага й пам’ять підводять, оцінки ненадійні. Важливі рішення й підписи краще перенести на день-два.',
+  },
+  intu: {
+    plus: 'Чуття загострене, здогади влучають частіше. Передчуттю можна довіряти більше.',
+    minus: 'Чуття притуплене, передчуття частіше хибить. Надійніше спиратися на факти й розрахунок.',
+    crit: 'Внутрішній голос плутається. Здогади варто звіряти з фактами.',
+  },
+};
+const LOWER = { phys: 'фізичний', emo: 'емоційний', int: 'інтелектуальний', intu: 'інтуїтивний' };
+const CRIT_TONE = {
+  phys: ['фізичного', 'обережність із навантаженнями й за кермом'],
+  emo: ['емоційного', 'стриманість у розмовах'],
+  int: ['інтелектуального', 'перевірка важливих рішень'],
+  intu: ['інтуїтивного', 'перевірка здогадів фактами'],
+};
+
+/* The four rhythms read together, by side: physical, emotional, intellectual, intuitive. Composed from the meanings above. */
+const ADVICE = {    // the day as a whole, by the sides of the four rhythms (physical, emotional, intellectual, intuitive): [worth doing, better to hold off]
+  '++++': ['братися за найважливіше: починати нове, вести складні переговори, виступати, давати собі серйозне навантаження.', 'від дрібниць, що з’їдають день, і від відкладання головного.'],
+  '----': ['звичні справи, лад у паперах і вдома, прогулянки, довший сон.', 'від нових починань, великих рішень, суперечок і рекордних навантажень.'],
+  '+++-': ['працювати за планом, тренуватися, домовлятися, рахувати.', 'від рішень за здогадом там, де можна перевірити.'],
+  '++-+': ['рух, зустрічі, справи, де важать довіра й чуття.', 'від підписів і розрахунків без другої пари очей.'],
+  '+-++': ['зосереджена робота, складні задачі, тренування.', 'від з’ясування стосунків і делікатних розмов.'],
+  '-+++': ['планувати, домовлятися, вчитися, творити.', 'від перевантажень, недосипу й довгої дороги за кермом.'],
+  '++--': ['спорт, дорога, товариство, робота руками.', 'від рішень із далекими наслідками, складних розрахунків і ставок на передчуття.'],
+  '--++': ['аналіз, плани, тексти — наодинці й без поспіху.', 'від важкої фізичної праці, людних зустрічей і суперечок.'],
+  '+-+-': ['доводити почате до кінця, рахувати, перевіряти, працювати на витривалість.', 'від емоційних розмов та імпровізації.'],
+  '-+-+': ['час із близькими, відпочинок, творчість, нові знайомства.', 'від важкої праці, точних розрахунків і підписання документів.'],
+  '+--+': ['знайома фізична робота, спорт, справи, де виручає досвід.', 'від нових складних задач, навчання й гострих розмов.'],
+  '-++-': ['переговори, навчання, виступи, письмо.', 'від навантажень на тіло й дій за першим враженням.'],
+  '+---': ['рух, прибирання, проста фізична робота.', 'від переговорів, складних рішень і з’ясування стосунків.'],
+  '-+--': ['спілкування, відпочинок, добрі справи для близьких.', 'від навантажень, розрахунків і серйозних рішень.'],
+  '--+-': ['читати, перевіряти зроблене, готувати рішення на потім.', 'від фізичних навантажень, людних місць і ризику.'],
+  '---+': ['прислухатися до себе, записувати ідеї, відпочивати.', 'від негайних дій: втілення ідей хай зачекає кращих днів.'],
+};
+const CRIT_CARE = { phys: 'усе, де можна травмуватися: швидкість, висота, важке', emo: 'гострі розмови й рішення згарячу', int: 'підписи, розрахунки й усе, де помилка дорого коштує', intu: 'рішення за самим лише передчуттям' };
+const DOMAIN = { phys: 'рух і дорога', emo: 'спілкування', int: 'плани й рішення', intu: 'творчість і задуми' };
+function toneShort(m) {
+  if (m >= 0.5) return 'Тонус високий';
+  if (m >= 0.15) return 'Тонус вищий за середній';
+  if (m > -0.15) return 'Позитивні й негативні фази в рівновазі';
+  if (m > -0.5) return 'Тонус нижчий за середній';
+  return 'Тонус низький';
+}
+function toneOf(m) {
+  if (m >= 0.5) return 'Загальний тонус високий.';
+  if (m >= 0.15) return 'Загальний тонус вищий за середній.';
+  if (m > -0.15) return 'Позитивні й негативні фази врівноважують одна одну.';
+  if (m > -0.5) return 'Загальний тонус нижчий за середній.';
+  return 'Загальний тонус низький.';
+}
+
+/* Two people on the same day, rhythm by rhythm: both in plus, both in minus, on different sides, a critical day for either. */
+const PAIR = {      // pm: one in the positive phase, one in the negative; crit: at least one has a critical day. Advice is given by name.
+  phys: {
+    pp: 'Обоє в силі: спільні навантаження й дорога даються легко.',
+    mm: 'Обоє відновлюються. Спільні навантаження варто скоротити, додати спокою.',
+    pm: ['Сили нерівні.', 'взяти на себе важче.', 'задавати темп і берегти сили.'],
+    crit: ['Критичний день у спільних справах.', 'обережність за кермом і в спорті.', 'підстрахувати, взяти кермо й важке на себе.'],
+  },
+  emo: {
+    pp: 'Обоє в доброму настрої, легко говорити й відпочивати разом.',
+    mm: 'Обоє вразливі, дрібниця легко стає сваркою. Складні розмови зачекають, одне одному потрібен простір.',
+    pm: ['Настрій різний.', 'підтримати, згладити гострі кути.', 'дати собі спокій, складні розмови відкласти.'],
+    crit: ['Критичний день: слова важать більше, реакції різкіші.', 'зважувати слова, суперечки відкласти.', 'дати час і першим суперечки не починати.'],
+  },
+  int: {
+    pp: 'Обоє мислять ясно: добрий час разом планувати й вирішувати спільні питання.',
+    mm: 'Обом важче зосередитися. Спільні рішення варто відкласти або перевірити пізніше.',
+    pm: ['Ясність думки різна.', 'взяти на себе аналіз і розрахунки.', 'перевіряти свої рішення двічі.'],
+    crit: ['Критичний день: імовірні помилки оцінки.', 'важливі рішення перенести.', 'перевірити розрахунки й спільні рішення.'],
+  },
+  intu: {
+    pp: 'Обоє добре відчувають ситуацію й одне одного: розуміння з півслова.',
+    mm: 'Чуття в обох притуплене. Здогади про наміри одне одного надійніше перевіряти словами.',
+    pm: ['Чуття різне.', 'довіряти передчуттю.', 'спиратися на факти, здогади перевіряти словами.'],
+    crit: ['Критичний день: передчуття оманливі.', 'на передчуття не покладатися.', 'говорити прямо, без натяків.'],
+  },
+};
+
+/* Compatibility of two people in one rhythm depends only on the shift between their cycles, d days out of T:
+   the share of days on which both curves are on the same side of zero, 200*|d/T - 1/2| per cent. */
+const CLASSIC = RHYTHMS.slice(0, 3);
+const compatPct = (d, T) => 200 * Math.abs(d / T - 0.5);
+function bandOf(c) {                       // c = correlation of the two curves
+  if (c >= 0.8) return 'майже збіг: підйоми й спади приходять разом';
+  if (c >= 0.3) return 'близькі фази: здебільшого рухаються в один бік';
+  if (c > -0.3) return 'фази незалежні: збігаються й розходяться порівну';
+  if (c > -0.8) return 'далекі фази: частіше рухаються в різні боки';
+  return 'протифаза: коли один на спаді, другий у силі';
+}
+function bandAll(c) {
+  if (c >= 0.5) return 'ритми пари близькі';
+  if (c >= 0.15) return 'ритми пари радше близькі';
+  if (c > -0.15) return 'ритми пари незалежні: десь збігаються, десь розходяться';
+  if (c > -0.5) return 'ритми пари радше розходяться';
+  return 'ритми пари здебільшого в протифазі';
+}
+
+/* ------------------------------------------------------------------ dates and words */
+const MONTHS_GEN = ['січня', 'лютого', 'березня', 'квітня', 'травня', 'червня', 'липня', 'серпня', 'вересня', 'жовтня', 'листопада', 'грудня'];
+const MONTHS_SHORT = ['січ.', 'лют.', 'бер.', 'квіт.', 'трав.', 'черв.', 'лип.', 'серп.', 'вер.', 'жовт.', 'лист.', 'груд.'];
+const WEEKDAYS = ['неділя', 'понеділок', 'вівторок', 'середа', 'четвер', 'п’ятниця', 'субота'];
+const WEEKDAYS_SHORT = ['нд', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
+
+const dayNum = (y, m, d) => Math.round(Date.UTC(y, m - 1, d) / DAY_MS);
+function todayNum() { const t = new Date(); return dayNum(t.getFullYear(), t.getMonth() + 1, t.getDate()); }
+function parts(n) { const t = new Date(n * DAY_MS); return { y: t.getUTCFullYear(), m: t.getUTCMonth() + 1, d: t.getUTCDate(), w: t.getUTCDay() }; }
+const two = x => String(x).padStart(2, '0');
+function iso(n) { const p = parts(n); return p.y + '-' + two(p.m) + '-' + two(p.d); }
+function fromIso(s) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(typeof s === 'string' ? s : '');
+  if (!m) return null;
+  const y = +m[1], mo = +m[2], d = +m[3];
+  if (y < 1900 || y > 2199) return null;
+  const n = dayNum(y, mo, d), p = parts(n);
+  return p.y === y && p.m === mo && p.d === d ? n : null;
+}
+function plural(n, one, few, many) {
+  const a = Math.abs(n) % 100, b = a % 10;
+  if (a > 10 && a < 20) return many;
+  if (b === 1) return one;
+  if (b >= 2 && b <= 4) return few;
+  return many;
+}
+const days = n => plural(n, 'день', 'дні', 'днів');
+const group3 = n => String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0');
+function fmt(v) {                              // two decimals, rounded the way Excel's 0.00 format rounds
+  const r = Math.round(Number((Math.abs(v) * 100).toPrecision(15))) / 100;
+  const s = r.toFixed(2).replace('.', ',');
+  return v < 0 && r !== 0 ? '\u2212' + s : s;
+}
+const longDate = n => { const p = parts(n); return p.d + ' ' + MONTHS_GEN[p.m - 1] + ' ' + p.y; };
+function rangeText(a, b, months) {
+  const p = parts(a), q = parts(b), y = parts(state.today).y, M = months || MONTHS_GEN;
+  const withYear = p.y !== q.y || q.y !== y;
+  return p.d + '\u00a0' + M[p.m - 1] + (withYear && p.y !== q.y ? '\u00a0' + p.y : '') + ' \u2013 ' + q.d + '\u00a0' + M[q.m - 1] + (withYear ? '\u00a0' + q.y : '');
+}
+
+/* ------------------------------------------------------------------ small DOM helpers */
+const $ = (s, r) => (r || document).querySelector(s);
+function h(tag, attrs) {
+  const e = document.createElement(tag);
+  if (attrs) for (const k in attrs) {
+    const v = attrs[k];
+    if (v == null || v === false) continue;
+    if (k === 'class') e.className = v;
+    else if (k === 'text') e.textContent = v;
+    else if (k === 'html') e.innerHTML = v;          // only for the fixed icon strings below
+    else if (k.slice(0, 2) === 'on') e.addEventListener(k.slice(2), v);
+    else e.setAttribute(k, v === true ? '' : v);
+  }
+  for (let i = 2; i < arguments.length; i++) { const c = arguments[i]; if (c != null && c !== false) e.append(c); }
+  return e;
+}
+const svgIcon = (d, size, extra) => '<svg class="ico" viewBox="0 0 16 16" width="' + size + '" height="' + size + '" aria-hidden="true" focusable="false"><path d="' + d + '" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"' + (extra || '') + '/></svg>';
+const ICON = {
+  left: svgIcon('M10 3 5 8l5 5', 16),
+  right: svgIcon('M6 3l5 5-5 5', 16),
+  close: svgIcon('M3.5 3.5l9 9M12.5 3.5l-9 9', 18),
+  check: svgIcon('M3 8.5l3.2 3.2L13 4.8', 16),
+  pencil: svgIcon('M2.8 13.2l.6-2.9 7.3-7.3a1.2 1.2 0 0 1 1.7 0l.6.6a1.2 1.2 0 0 1 0 1.7l-7.3 7.3z', 17),
+  up: '<svg class="ico" viewBox="0 0 10 10" width="10" height="10" aria-hidden="true" focusable="false"><path d="M5 1.5 9 8.5H1z" fill="currentColor"/></svg>',
+  down: '<svg class="ico" viewBox="0 0 10 10" width="10" height="10" aria-hidden="true" focusable="false"><path d="M5 8.5 1 1.5h8z" fill="currentColor"/></svg>',
+};
+function lineKey(seriesKey, slot, w) {         // a short stroke in the series colour: solid for the first person, dashed for the second
+  const width = w || 26;
+  return '<svg class="key' + (slot === 2 ? ' p2' : '') + (seriesKey === 'sum' ? ' sum' : '') + (seriesKey ? '' : ' ink') + '" viewBox="0 0 ' + width + ' 10" width="' + width + '" height="10" aria-hidden="true" focusable="false"><line x1="1.5" y1="5" x2="' + (width - 1.5) + '" y2="5"' + (seriesKey ? ' class="s-' + seriesKey + '"' : '') + '/></svg>';
+}
+
+/* ------------------------------------------------------------------ state */
+const state = {
+  ready: false, people: [], groups: [],
+  p1: null, p2: null, view: 'p1', hidden: new Set(), theme: 'auto',
+  today: todayNum(), start: 0, sel: 0, hover: null,
+  sheet: null,
+};
+state.start = state.today - TODAY_INDEX;
+state.sel = state.today;
+
+const LS_KEY = 'bioritmy.v1';
+function lsGet() { try { return JSON.parse(localStorage.getItem(LS_KEY) || 'null') || {}; } catch (e) { return {}; } }
+function lsSet(patch) { try { localStorage.setItem(LS_KEY, JSON.stringify(Object.assign(lsGet(), patch))); } catch (e) { /* storage may be unavailable: the page works without it */ } }
+function savePrefs() { lsSet({ view: state.view, p1: state.p1, p2: state.p2, hidden: Array.from(state.hidden), theme: state.theme }); }
+
+function normalize(raw) {                      // whatever comes from storage is checked before it is used
+  const out = { groups: [], people: [] };
+  if (!raw || typeof raw !== 'object') return out;
+  const gids = new Set(), pids = new Set();
+  for (const g of Array.isArray(raw.groups) ? raw.groups : []) {
+    if (!g || typeof g.id !== 'string' || !g.id || gids.has(g.id)) continue;
+    gids.add(g.id);
+    out.groups.push({ id: g.id, name: String(g.name == null ? '' : g.name).trim().slice(0, 40) });
+  }
+  for (const p of Array.isArray(raw.people) ? raw.people : []) {
+    if (!p || typeof p.id !== 'string' || !p.id || pids.has(p.id)) continue;
+    const name = String(p.name == null ? '' : p.name).trim().slice(0, 60), b = fromIso(p.birth);
+    if (!name || b == null) continue;
+    let gid = typeof p.group === 'string' && gids.has(p.group) ? p.group : null;
+    if (!gid) { if (!out.groups.length) { out.groups.push({ id: 'g0', name: '' }); gids.add('g0'); } gid = out.groups[0].id; }
+    pids.add(p.id);
+    out.people.push({ id: p.id, name: name, birth: p.birth, b: b, group: gid });
+  }
+  return out;
+}
+const pack = list => ({ v: 1, groups: list.groups.map(g => ({ id: g.id, name: g.name })), people: list.people.map(p => ({ id: p.id, name: p.name, birth: p.birth, group: p.group })) });
+const serialize = () => pack(state);
+const personById = id => state.people.find(p => p.id === id) || null;
+function newId(prefix) {
+  let s = '';
+  try { const a = new Uint32Array(2); crypto.getRandomValues(a); s = a[0].toString(36) + a[1].toString(36); }
+  catch (e) { s = Math.random().toString(36).slice(2) + Date.now().toString(36); }
+  return prefix + s.slice(0, 10);
+}
+function fixSelection() {
+  const ids = state.people.map(p => p.id);
+  if (!ids.includes(state.p1)) state.p1 = ids.find(id => id !== state.p2) || null;
+  if (!ids.includes(state.p2) || state.p2 === state.p1) state.p2 = ids.find(id => id !== state.p1) || null;
+  if (!state.p1 && state.p2) { state.p1 = state.p2; state.p2 = null; }
+  if (state.view !== 'p1' && !state.p2) state.view = 'p1';
+}
+function shown() {                             // who is drawn now
+  const a = personById(state.p1), b = personById(state.p2);
+  if (state.view === 'both' && a && b) return [{ p: a, slot: 1 }, { p: b, slot: 2 }];
+  if (state.view === 'p2' && b) return [{ p: b, slot: 2 }];
+  return a ? [{ p: a, slot: 1 }] : [];
+}
+const cur = () => (state.hover == null ? state.sel : state.hover);
+const atHome = () => state.sel === state.today && state.start === state.today - TODAY_INDEX;
+
+/* ------------------------------------------------------------------ storage: the list lives in the viewer's private part of the artifact database */
+const store = { mode: 'boot', uid: null, doc: null, synced: false, busy: false, dirty: false, retried: false, slow: false, timer: null, inClaude: false, pending: null, wiping: false };
+const site = () => (window.claude ? null : window.rtmCloud || null);   // the standalone site's own account (Google sign-in), absent inside Claude
+const canEdit = () => store.mode === 'local' || (store.mode === 'cloud' && store.synced);
+function cacheList() { lsSet({ list: serialize(), uid: store.mode === 'local' ? null : store.uid }); }
+function applyList(raw) {
+  const next = normalize(raw);
+  const changed = JSON.stringify(pack(next)) !== JSON.stringify(serialize());
+  state.groups = next.groups; state.people = next.people;
+  const wasReady = state.ready; state.ready = true;
+  if (changed || !wasReady) { fixSelection(); renderAll(); }
+}
+function goLocal() {
+  // No database for this view. A list cached from an account stays read-only; otherwise the browser is the store.
+  const cached = lsGet();
+  store.mode = cached.uid ? 'readonly' : 'local';
+  state.ready = true; renderAll();
+}
+async function connect() {
+  const c = window.claude;
+  if (!c || typeof c.use !== 'function') {
+    const rc = site();
+    if (!rc) return goLocal();
+    let user = null;
+    try { user = await rc.ready; } catch (e) { user = null; }
+    if (!user) return goLocal();
+    let doc = null;
+    try { doc = rc.doc(user.uid); } catch (e) { doc = null; }
+    if (!doc) return goLocal();
+    return attach(user.uid, doc);
+  }
+  store.inClaude = true;
+  let db = null, uid = null;
+  try { const r = await Promise.all([c.use('db'), c.use('user')]); db = r[0]; uid = r[1] ? await r[1].id() : null; } catch (e) { db = null; }
+  if (!db || !uid) return goLocal();
+  let doc = null;
+  try { doc = db.doc('data/users/' + uid + '/people'); } catch (e) { return goLocal(); }
+  return attach(uid, doc);
+}
+function attach(uid, doc) {
+  const cached = lsGet();
+  if (!cached.uid && state.people.length) store.pending = serialize();   // a list made in this browser before signing in joins the account's list
+  if (cached.uid && cached.uid !== uid) {     // another account used this browser: its copy is not ours to show or to save
+    lsSet({ list: null, uid: null, p1: null, p2: null });
+    state.people = []; state.groups = []; state.p1 = state.p2 = null; state.ready = false; renderAll();
+  }
+  store.uid = uid;
+  store.doc = doc;
+  store.timer = setTimeout(() => { store.timer = null; store.slow = true; state.ready = true; renderAll(); }, 10000);
+  store.doc.onSnapshot(onSnap, onSnapError);
+}
+function settle() {
+  if (store.timer) { clearTimeout(store.timer); store.timer = null; }
+  store.slow = false; store.mode = 'cloud'; store.synced = true;
+}
+function onSnap(snap) {
+  if (store.wiping) return;
+  const definitive = !snap.metadata || !snap.metadata.fromCache;
+  if (snap.exists) {
+    if (store.busy || store.dirty) return;     // our own newer edit is on its way
+    if (definitive) settle();
+    const data = snap.data();
+    if (definitive && store.pending) { const merged = mergeLists(data, store.pending); store.pending = null; applyList(merged); save(); return; }
+    applyList(data);
+    cacheList();
+    if (definitive) { renderFoot(); if (state.sheet && dlg.open) renderSheet(); }
+  } else if (definitive) {
+    settle();
+    store.pending = null;
+    if (state.people.length) save();           // a list made in this browser before the database was reachable moves to the account
+    else { state.ready = true; renderAll(); }
+  }
+}
+function mergeLists(base, extra) {             // people from this browser are added to the account's list unless the same name and birth date are already there
+  const a = normalize(base), b = normalize(extra), seen = new Set(a.people.map(p => p.name + '|' + p.birth));
+  const gids = new Set(a.groups.map(g => g.id));
+  for (const p of b.people) {
+    if (seen.has(p.name + '|' + p.birth)) continue;
+    let gid = p.group;
+    if (!gids.has(gid)) { const g = b.groups.find(x => x.id === gid); if (g && !a.groups.some(x => x.name === g.name && g.name)) { a.groups.push({ id: g.id, name: g.name }); gids.add(g.id); } else gid = (a.groups.find(x => g && x.name === g.name) || a.groups[0] || {}).id; }
+    if (!gid) { a.groups.push({ id: 'g0', name: '' }); gids.add('g0'); gid = 'g0'; }
+    a.people.push({ id: a.people.some(x => x.id === p.id) ? newId('p') : p.id, name: p.name, birth: p.birth, group: gid });
+    seen.add(p.name + '|' + p.birth);
+  }
+  return pack(a);
+}
+function onSnapError() {
+  if (store.timer) { clearTimeout(store.timer); store.timer = null; }
+  store.mode = 'readonly'; store.synced = false; state.ready = true; renderAll();
+}
+function save() {
+  if (store.wiping) return;
+  cacheList();
+  if (store.mode !== 'cloud' || !store.synced || !store.doc) return;
+  store.dirty = true; pump();
+}
+async function pump() {
+  if (store.busy || !store.dirty) return;
+  store.busy = true; store.dirty = false;
+  try { await store.doc.set(serialize()); store.retried = false; }
+  catch (e) {
+    if (e && e.code === 'unavailable' && !store.retried) {
+      store.retried = true; store.dirty = true;
+      await new Promise(r => setTimeout(r, 700 + Math.random() * 900));
+    } else {                                    // the write was refused: keep working from this browser and say so
+      store.mode = 'local'; store.synced = false; cacheList(); renderFoot();
+    }
+  }
+  store.busy = false;
+  if (store.dirty) pump();
+}
+
+/* ------------------------------------------------------------------ rendering */
+function renderAll() {
+  const has = state.people.length > 0;
+  const msg = $('#msg'), app = $('#app');
+  app.hidden = !(state.ready && has);
+  msg.hidden = state.ready && has;
+  if (!state.ready) msg.replaceChildren('Завантажую список людей…');
+  else if (!has) {
+    msg.replaceChildren(
+      h('strong', { text: 'Список людей порожній' }),
+      h('span', { text: store.slow ? 'Збережений список поки недоступний: немає зв’язку зі сховищем. Щойно він з’явиться, список підвантажиться сам.'
+        : store.mode === 'local' && store.inClaude ? 'Сховище зі збереженим списком на цьому пристрої недоступне. Людей можна додати тут: вони збережуться лише в цьому браузері.'
+        : 'Додайте першу людину: ім’я та дата народження. Графік з’явиться одразу.' }),
+      canEdit() ? h('button', { class: 'btn', type: 'button', text: 'Додати людину', onclick: () => openSheet('p1', 'form') }) : null
+    );
+  }
+  if (state.ready && has) { fixSelection(); renderTabs(); renderWho(); renderChart(); renderDay(); }
+  renderFoot();
+  if (state.sheet && dlg.open) renderSheet();
+}
+
+function renderTabs() {
+  const a = personById(state.p1), b = personById(state.p2);
+  const set = (id, label, on, disabled) => { const t = $(id); t.textContent = label; t.setAttribute('aria-selected', on ? 'true' : 'false'); t.disabled = !!disabled; };
+  set('#tab-p1', a ? a.name : 'Перша особа', state.view === 'p1', false);
+  set('#tab-p2', b ? b.name : 'Друга особа', state.view === 'p2', false);
+  set('#tab-both', 'Разом', state.view === 'both', !(a && b));
+}
+function renderWho() {
+  $('#who').replaceChildren(...shown().map(({ p, slot }) => h('div', { class: 'who-row' },
+    h('span', { html: lineKey('', slot) }),
+    h('span', { class: 'who-text' }, h('span', { class: 'who-name', text: p.name }), h('span', { class: 'who-birth', text: longDate(p.b) })),
+    h('button', { class: 'link', type: 'button', text: 'Змінити', 'aria-label': 'Змінити: ' + p.name, onclick: () => openSheet(slot === 2 ? 'p2' : 'p1') })
+  )));
+}
+
+/* the chart: no value scale, only the zero line, as the owner reads it. Thirty-one days side by side; a day runs from its tick to the next one. */
+let geo = null, lastWidth = 0;
+function chartHeight(w) {
+  const cap = Math.max(200, Math.round(window.innerHeight * 0.62));
+  return Math.max(214, Math.min(Math.round(w * 0.66), 380, cap));
+}
+function renderChart() {
+  const host = $('#chart');
+  const W = Math.max(260, Math.floor(host.getBoundingClientRect().width));
+  lastWidth = W;
+  const H = chartHeight(W), m = { l: 14, r: 14, t: 38, b: 26 };
+  const pw = W - m.l - m.r, ph = H - m.t - m.b, dx = pw / WINDOW;
+  const X = t => m.l + t * dx, Y = v => m.t + (1.08 - v) / 2.16 * ph;
+  const f = x => x.toFixed(1);
+  geo = { W: W, H: H, m: m, ph: ph, dx: dx, X: X, Y: Y };
+  const who = shown().slice().sort((a, b) => b.slot - a.slot), out = [];   // the second person first, so the first person's solid lines lie on top
+  out.push('<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" aria-hidden="true" focusable="false">');
+  out.push('<defs><linearGradient id="lens-g" x1="0" y1="0" x2="0" y2="1"><stop class="lens-a" offset="0"/><stop class="lens-b" offset="1"/></linearGradient></defs>');
+
+  const ti = state.today - state.start;        // today: a pane of light over its twenty-four hours, where the workbook had a yellow band
+  if (ti >= 0 && ti < WINDOW) out.push('<rect class="lens" fill="url(#lens-g)" x="' + f(X(ti)) + '" y="' + (m.t - 9) + '" width="' + f(dx) + '" height="' + f(ph + 18) + '" rx="' + f(Math.min(dx / 2, 8)) + '"/>');
+  {                                            // pale background over whole days: one person — all three classical rhythms above zero (a rise) or below it (a decline), a day at zero counting with the phase that is ending; a pair — both Summary lines
+    const EPS = 1e-9;
+    const vals = who.length === 1
+      ? i => CLASSIC.map(r => phaseSign(state.start - who[0].p.b + i, r.period))
+      : i => who.map(w => { let v = 0; for (const r of CLASSIC) v += Math.sin(2 * Math.PI * (state.start - w.p.b + i) / r.period); return v / 3; });
+    const kindAt = i => { const v = vals(i); return v.every(x => x > -EPS) ? 'rise' : (v.every(x => x < EPS) ? 'pit' : ''); };
+    let from = 0, kind = kindAt(0);
+    for (let i = 1; i <= WINDOW; i++) {
+      const k = i < WINDOW ? kindAt(i) : null;
+      if (k === kind) continue;
+      if (kind) {                                // from the mark of the first day to the mark of the last one; a stretch cut by the edge of the chart runs to that edge
+        const x0 = from === 0 || i - 1 > from ? from : Math.max(0, from - 0.3), x1 = i === WINDOW ? WINDOW : (i - 1 > from ? i - 1 : Math.min(WINDOW, from + 0.3));
+        out.push('<rect class="zone ' + kind + '" x="' + f(X(x0)) + '" y="' + m.t + '" width="' + f(X(x1) - X(x0)) + '" height="' + f(ph) + '"/>');
+      }
+      from = i; kind = k;
+    }
+  }
+  let first = true;
+  for (let i = 0; i <= WINDOW; i++) {
+    const p = parts(state.start + i), x = X(i);
+    out.push('<line class="tick" shape-rendering="crispEdges" x1="' + f(x) + '" x2="' + f(x) + '" y1="' + f(m.t + ph) + '" y2="' + f(m.t + ph + (p.w === 1 ? 6 : 3)) + '"/>');
+    if (p.w !== 1 || i === WINDOW) continue;    // weeks start on Monday: a full-height line and a date under it
+    if (ti !== i && ti + 1 !== i) out.push('<line class="g" shape-rendering="crispEdges" x1="' + f(x) + '" x2="' + f(x) + '" y1="' + m.t + '" y2="' + f(m.t + ph) + '"/>');
+    const label = (first ? 'пн ' : '') + p.d + (first || p.d <= 7 ? ' ' + MONTHS_SHORT[p.m - 1] : '');
+    const anchor = x - m.l < 34 ? 'start' : (W - m.r - x < 30 ? 'end' : 'middle');
+    out.push('<text class="ax" x="' + f(x) + '" y="' + (H - 6) + '" text-anchor="' + anchor + '">' + label + '</text>');
+    first = false;
+  }
+  out.push('<line class="zero" shape-rendering="crispEdges" x1="' + m.l + '" x2="' + (W - m.r) + '" y1="' + f(Y(0)) + '" y2="' + f(Y(0)) + '"/>');
+  for (const { p, slot } of who) {
+    const d = SERIES.map(() => []);
+    for (let s = 0; s <= WINDOW * 4; s++) {
+      const t = s / 4, v = rhythmsAt(state.start + t - p.b);
+      for (let k = 0; k < SERIES.length; k++) d[k].push((s ? 'L' : 'M') + f(X(t)) + ' ' + f(Y(v[k])));
+    }
+    SERIES.forEach((se, k) => {
+      if (state.hidden.has(se.key)) return;
+      out.push('<path class="ln s-' + se.key + (slot === 2 ? ' p2' : '') + (se.key === 'sum' ? ' sum' : '') + '" d="' + d[k].join('') + '"/>');
+    });
+  }
+  // critical days: where a rhythm crosses zero. A circle for the first person, a diamond for the second.
+  const y0 = Y(0);
+  for (const { p, slot } of who) for (const r of RHYTHMS) {
+    if (state.hidden.has(r.key)) continue;
+    const half = r.period / 2, from = state.start - p.b;
+    for (let k = Math.ceil(from / half); k * half <= from + WINDOW; k++) {
+      const x = X(k * half - from);
+      out.push(slot === 2
+        ? '<path class="cx s-' + r.key + '" d="M' + f(x) + ' ' + f(y0 - 5.5) + 'l5.5 5.5-5.5 5.5-5.5-5.5z"/>'
+        : '<circle class="cx s-' + r.key + '" cx="' + f(x) + '" cy="' + f(y0) + '" r="4.2"/>');
+    }
+  }
+  out.push('</svg><svg class="mk-layer" viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" aria-hidden="true" focusable="false"><g id="mk"></g></svg>');
+  $('#svgbox').innerHTML = out.join('');       // numbers and fixed words only
+  $('#span .long').textContent = rangeText(state.start, state.start + WINDOW - 1);
+  $('#span .short').textContent = rangeText(state.start, state.start + WINDOW - 1, MONTHS_SHORT);
+  renderMarker();
+  renderBalance();
+}
+function renderMarker() {
+  const g = $('#mk'), tag = $('#tag'), host = $('#chart');
+  if (!geo || !g) return;
+  const d = cur(), i = d - state.start, p = parts(d);
+  host.setAttribute('aria-valuenow', String(Math.max(0, Math.min(WINDOW - 1, i))));
+  host.setAttribute('aria-valuetext', WEEKDAYS[p.w] + ', ' + p.d + ' ' + MONTHS_GEN[p.m - 1]);
+  if (i < 0 || i > WINDOW - 1) { g.innerHTML = ''; tag.hidden = true; $('#cap').hidden = true; return; }
+  const x = geo.X(i), f = v => v.toFixed(1);
+  let s = '<line class="mkline" x1="' + f(x) + '" x2="' + f(x) + '" y1="' + (geo.m.t - 9) + '" y2="' + f(geo.m.t + geo.ph + 5) + '"/>';
+  for (const { p: person, slot } of shown().slice().sort((a, b) => b.slot - a.slot)) {
+    const v = rhythmsAt(d - person.b);
+    SERIES.forEach((se, k) => {
+      if (state.hidden.has(se.key)) return;
+      s += '<circle class="dot ' + (slot === 2 ? 'p2 s-' : 'f-') + se.key + '" cx="' + f(x) + '" cy="' + f(geo.Y(v[k])) + '" r="' + (se.key === 'sum' ? 5 : 4.5) + '"/>';
+    });
+  }
+  g.innerHTML = s;
+  tag.hidden = false;
+  tag.textContent = d === state.today ? 'сьогодні' : WEEKDAYS_SHORT[p.w] + ' ' + p.d + '.' + two(p.m);
+  const tw = tag.offsetWidth;
+  const left = Math.max(2, Math.min(geo.W - tw - 2, x + geo.dx / 2 - tw / 2));
+  tag.style.left = left + 'px';
+  const cap = $('#cap'), ti = state.today - state.start;
+  if (d === state.today || ti < 0 || ti > WINDOW - 1) { cap.hidden = true; return; }
+  cap.hidden = false;
+  const cw = cap.offsetWidth, cl = Math.max(2, Math.min(geo.W - cw - 2, geo.X(ti) + geo.dx / 2 - cw / 2));
+  cap.style.left = cl + 'px';
+  cap.hidden = cl < left + tw + 6 && left < cl + cw + 6;     // the two never overlap: the chosen day wins
+}
+
+/* the selected day in numbers, the balance of phases for the charted period, and what the day is read to mean */
+const dateWords = n => { const p = parts(n); return p.d + ' ' + MONTHS_GEN[p.m - 1]; };
+const listAnd = a => (a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' та ' + a[a.length - 1]);
+const lowerFirst = s => s.charAt(0).toLowerCase() + s.slice(1);
+const upperFirst = s => s.charAt(0).toUpperCase() + s.slice(1);
+const pct = v => Math.round(v) + '\u00a0%';
+
+function ageOf(b, n) {                         // whole years, months and days from the birth date b to the day n (day numbers)
+  const P = parts(b), Q = parts(n);
+  const anchor = k => {                         // the birth date moved k months on; a 31st that the month lacks becomes its last day
+    const mi = P.m - 1 + k, y = P.y + Math.floor(mi / 12), mo = mod(mi, 12) + 1;
+    return dayNum(y, mo, Math.min(P.d, parts(dayNum(y, mo + 1, 1) - 1).d));
+  };
+  let k = (Q.y - P.y) * 12 + (Q.m - P.m);
+  if (anchor(k) > n) k--;
+  return { y: Math.floor(k / 12), m: k % 12, d: n - anchor(k) };
+}
+function livedText(b, day) {
+  const n = day - b;
+  if (n < 0) return 'до народження ' + group3(n) + ' ' + days(n);
+  const a = ageOf(b, day), bits = [], total = group3(n) + ' ' + days(n);
+  if (a.y) bits.push(a.y + ' ' + plural(a.y, 'рік', 'роки', 'років'));
+  if (a.m) bits.push(a.m + ' ' + plural(a.m, 'місяць', 'місяці', 'місяців'));
+  if (a.d) bits.push(a.d + ' ' + days(a.d));
+  if (!a.y && !a.m) return total;
+  return (a.y && !a.m && !a.d ? 'рівно ' : '') + bits.join(' ') + ' (' + total + ')';
+}
+function critIcon(key, slot) {
+  return '<svg class="ico" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" focusable="false">' + (slot === 2
+    ? '<path class="cx s-' + key + '" d="M6 1l5 5-5 5-5-5z"/>'
+    : '<circle class="cx s-' + key + '" cx="6" cy="6" r="4"/>') + '</svg>';
+}
+function dial(key, T, marks) {                  // where the rhythm stands in its cycle: the point runs clockwise from the left, the upper half is plus
+  const c = 17, R = 13, f = v => v.toFixed(2), pair = marks.length > 1;
+  let s = '<svg class="dial" viewBox="0 0 34 34" width="34" height="34" aria-hidden="true" focusable="false">'
+    + '<path class="arc up s-' + key + '" d="M4.13 15.19A13 13 0 0 1 29.87 15.19"/>'
+    + '<path class="arc dn s-' + key + '" d="M29.87 18.81A13 13 0 0 1 4.13 18.81"/>';
+  for (const mk of marks.slice().sort((a, b) => b.slot - a.slot)) {
+    const a = 2 * Math.PI * mod(mk.n, T) / T;
+    s += '<circle class="dd ' + (mk.slot === 2 ? 'p2 s-' : 'f-') + key + '" cx="' + f(c - R * Math.cos(a)) + '" cy="' + f(c - R * Math.sin(a)) + '" r="' + (mk.slot === 2 ? (pair ? 5.3 : 4.4) : 4.6) + '"/>';
+  }
+  return s + '</svg>';
+}
+function aheadText(n, T, day) {                 // what the cycle brings next
+  const s = stateOf(n, T), bits = [];
+  if (s === 'up0' || s === 'rise') bits.push('пік ' + dateWords(day + daysTo(n, T, x => x === 'peak')));
+  if (s === 'down0' || s === 'drop') bits.push('нижня точка ' + dateWords(day + daysTo(n, T, x => x === 'trough')));
+  bits.push('критичний день ' + dateWords(day + daysTo(n, T, isCrit)));
+  return 'Далі: ' + bits.join(', ') + '.';
+}
+function soloRhythm(se, k, x, day) {
+  const st = x.st[k], crit = isCrit(st);
+  return [
+    h('p', { class: 'state' }, crit ? h('span', { html: critIcon(se.key, x.slot) }) : null, STATE[st]),
+    h('p', { class: 'say', text: MEAN[se.key][crit ? 'crit' : sideOf(st) === '+' ? 'plus' : 'minus'] }),
+    h('p', { class: 'next', text: aheadText(x.n, se.period, day) }),
+  ];
+}
+function adviceLine(label, text) { return h('p', { class: 'todo' }, h('b', { text: label + ' ' }), text); }
+function soloSummary(x) {                       // not the signals again, but what the combination is good for; a rhythm on a critical day counts as unreliable
+  const crit = RHYTHMS.filter((r, k) => isCrit(x.st[k]));
+  const adv = ADVICE[x.st.map(st => isCrit(st) ? '-' : sideOf(st)).join('')], out = [];
+  out.push(adviceLine('Варто:', adv[0]));
+  out.push(adviceLine('Краще утриматись', adv[1]));
+  if (crit.length) out.push(adviceLine('Особлива обережність:', crit.map(r => CRIT_CARE[r.key]).join('; ') + '.'));
+  return out;
+}
+function shiftOf(a, b, T) { return mod(b.person.b - a.person.b, T); }
+function compatOf(a, b, T) { return compatPct(shiftOf(a, b, T), T); }
+function compatAll(a, b) { let t = 0; for (const r of CLASSIC) t += compatOf(a, b, r.period) / CLASSIC.length; return t; }
+function pairRhythm(se, k, info) {
+  const a = info[0], b = info[1], sa = a.st[k], sb = b.st[k], T = se.period;
+  const key = isCrit(sa) || isCrit(sb) ? 'crit' : sideOf(sa) !== sideOf(sb) ? 'pm' : sideOf(sa) === '+' ? 'pp' : 'mm';
+  const line = h('p', { class: 'who2' });
+  info.forEach((x, i) => line.append(h('b', { text: x.person.name + ': ' }), lowerFirst(STATE[x.st[k]]).replace(': ', ', ') + (i ? '.' : '. ')));
+  const text = PAIR[se.key][key], advice = [];
+  if (typeof text === 'string') advice.push(h('p', { class: 'say', text: text }));
+  else {                                        // who does what: the first line of the pair goes to the one in plus (or the one with the critical day)
+    const first = x => key === 'crit' ? isCrit(x.st[k]) : sideOf(x.st[k]) === '+';
+    advice.push(h('p', { class: 'say', text: text[0] }));
+    info.forEach(x => advice.push(h('p', { class: 'todo' }, h('b', { text: x.person.name + ': ' }), first(x) ? text[1] : text[2])));
+  }
+  const d = shiftOf(a, b, T), near = Math.min(d, T - d);
+  return [
+    line,
+    ...advice,
+    h('p', { class: 'next', text: 'Сумісність ' + pct(compatOf(a, b, T)) + ', ' + bandOf(Math.cos(2 * Math.PI * d / T)) + '. ' + (near ? 'Зсув циклів: ' + near + ' ' + days(near) + ' із ' + T + '.' : 'Цикли збігаються день у день.') }),
+  ];
+}
+function pairSummary(info) {
+  const a = info[0], b = info[1], out = [];
+  const pick = test => RHYTHMS.filter((r, k) => test(a.st[k], b.st[k]));
+  const calm = (x, y) => !isCrit(x) && !isCrit(y);
+  const pp = pick((x, y) => calm(x, y) && sideOf(x) === '+' && sideOf(y) === '+');
+  const mm = pick((x, y) => calm(x, y) && sideOf(x) === '-' && sideOf(y) === '-');
+  const pm = pick((x, y) => calm(x, y) && sideOf(x) !== sideOf(y));
+  const dom = list => listAnd(list.map(r => DOMAIN[r.key]));
+  const adv = pp.length >= 3 ? ['спільні починання, поїздки, важливі розмови, рішення на двох.', 'від дня нарізно.']
+    : mm.length >= 3 ? ['спокійний день удвох, звичні справи, відпочинок.', 'від з’ясування стосунків, великих спільних рішень і виснажливих планів.']
+    : pm.length >= 3 ? ['розподілити ролі: веде той, хто в позитивній фазі, другий підтримує.', 'від вимоги однакового темпу й суперечок через дрібниці.']
+    : [pp.length ? 'разом братися за те, де обоє в позитивній фазі: ' + dom(pp) + '.' : 'кожному зайнятися своїм, а спільне звести до простого.',
+       mm.length ? 'від спільних справ там, де обоє в негативній фазі: ' + dom(mm) + '.' : 'від суперечок через різний темп.'];
+  out.push(adviceLine('Варто:', adv[0]));
+  out.push(adviceLine('Краще утриматись', adv[1]));
+  info.forEach(x => { const crit = RHYTHMS.filter((r, k) => isCrit(x.st[k])); if (crit.length) out.push(h('p', { class: 'todo' }, h('b', { text: x.person.name + ', особлива обережність: ' }), crit.map(r => CRIT_CARE[r.key]).join('; ') + '.')); });
+  let corr = 0;
+  for (const r of CLASSIC) corr += Math.cos(2 * Math.PI * shiftOf(a, b, r.period) / r.period) / CLASSIC.length;
+  out.push(h('p', { class: 'next', text: 'Сумісність за трьома класичними ритмами загалом: ' + pct(compatAll(a, b)) + ', ' + bandAll(corr) + '. Число показує частку днів, коли обоє по один бік від нуля.' }));
+  return out;
+}
+function renderDay() {
+  const d = cur(), p = parts(d), who = shown(), both = who.length === 2;
+  const active = document.activeElement, keep = active && active.getAttribute ? active.getAttribute('data-f') : null;
+  $('#date').textContent = upperFirst(WEEKDAYS[p.w]) + ', ' + p.d + ' ' + MONTHS_GEN[p.m - 1] + (p.y !== parts(state.today).y ? ' ' + p.y : '');
+  const jump = $('#jump');
+  if (active !== jump) jump.value = iso(state.sel);
+  $('#today').disabled = atHome();
+  const info = who.map(({ p: person, slot }) => { const n = d - person.b; return { person: person, slot: slot, n: n, v: rhythmsAt(n), next: rhythmsAt(n + 1), st: RHYTHMS.map(r => stateOf(n, r.period)) }; });
+  $('#lived').replaceChildren(...info.map(x => both
+    ? h('div', { class: 'lived-row' }, h('span', { html: lineKey('', x.slot, 30) }), h('span', { class: 'lived-text' }, h('span', { class: 'lived-name', text: x.person.name }), h('span', { text: livedText(x.person.b, d) })))
+    : h('span', { text: (x.n < 0 ? '' : 'Вік: ') + livedText(x.person.b, d) })));
+
+  // the day in numbers: one row per rhythm, the summary last
+  const rows = $('#rows'), kids = [];
+  rows.className = 'rows card' + (both ? ' both' : '');
+  if (both) kids.push(h('div', { class: 'blk cols' }, h('span'), h('span'), ...info.map(x => h('span', { class: 'colhead' }, h('span', { text: x.person.name }), h('span', { html: lineKey('', x.slot, 30) })))));
+  SERIES.forEach((se, k) => {
+    const sum = se.key === 'sum', off = state.hidden.has(se.key), slot = both ? 1 : info[0].slot;
+    const tog = h('button', { class: 'tog', type: 'button', 'data-f': 'tog-' + se.key, 'aria-pressed': off ? 'false' : 'true', 'aria-label': se.name + ': показувати на графіку',
+      html: sum ? lineKey('sum', slot, 28) : dial(se.key, se.period, info.map(x => ({ n: x.n, slot: x.slot }))), onclick: () => toggleSeries(se.key) });
+    let sub;
+    if (both) sub = h('span', { class: 'sub', text: (sum ? 'Сумісність загалом ' : 'Сумісність ') + pct(sum ? compatAll(info[0], info[1]) : compatOf(info[0], info[1], se.period)) });
+    else if (sum) sub = h('span', { class: 'sub', text: toneShort(info[0].v[4]) });
+    else { const st = info[0].st[k], crit = isCrit(st); sub = h('span', { class: 'sub' + (crit ? ' crit' : '') }, crit ? h('span', { html: critIcon(se.key, slot) }) : null, upperFirst(STATE[st].replace('Критичний день: ', ''))); }
+    const cells = info.map(x => {
+      const up = x.next[k] > x.v[k];
+      const val = h('span', { class: 'val' }, h('span', { class: 'arr', html: (up ? ICON.up : ICON.down) + '<span class="vh">' + (up ? 'зростає' : 'спадає') + '</span>' }), h('span', { class: 'num', text: fmt(x.v[k]) }));
+      return both || sum ? val : h('span', { class: 'vals' }, val, h('span', { class: 'cyc', text: (left => 'ще ' + left + ' ' + days(left))(se.period - 1 - mod(x.n, se.period)) }));
+    });
+    kids.push(h('div', { class: 'blk' + (sum ? ' sum' : '') + (off ? ' off' : ''), 'data-key': se.key }, tog, h('span', { class: 'nm' }, h('span', { class: 'nm-name', text: se.name }), sub), ...cells));
+  });
+  rows.replaceChildren(...kids);
+
+  // the reading: rhythm by rhythm, then the day as a whole
+  const read = [], slot1 = both ? 1 : info[0].slot;
+  const block = (key, title, body) => h('div', { class: 'rd', 'data-key': key }, h('h3', { class: 'rd-h' }, h('span', { html: lineKey(key, slot1, 22) }), title), ...body);
+  RHYTHMS.forEach((se, k) => { if (!state.hidden.has(se.key)) read.push(block(se.key, se.name, both ? pairRhythm(se, k, info) : soloRhythm(se, k, info[0], d))); });
+  read.push(block('sum', both ? 'Пара загалом' : 'День загалом', both ? pairSummary(info) : soloSummary(info[0])));
+  $('#read-title').textContent = both ? 'Що означає цей день для пари' : 'Що означає цей день';
+  $('#read').replaceChildren(...read);
+  $('#hint').textContent = 'Кільце біля назви показує місце ритму в циклі: точка рухається за годинниковою стрілкою, зверху позитивна фаза, знизу негативна. Торкніться кільця, щоб сховати лінію на графіку або повернути її. Кружечок на нульовій лінії позначає критичний день.' + (both ? ' Порожня точка на кільці й ромб на графіку належать другій особі.' : '');
+  if (keep) { const e = document.querySelector('[data-f="' + keep + '"]'); if (e && e !== document.activeElement) e.focus(); }
+}
+function toggleSeries(key) {
+  if (state.hidden.has(key)) state.hidden.delete(key); else state.hidden.add(key);
+  savePrefs(); renderChart(); renderDay();
+}
+
+/* The balance of phases: the share of the charted period each rhythm spends above and below zero.
+   Time is counted continuously, as the program this table comes from did for a calendar month. */
+function plusShare(from, span, T) {             // from = days since birth at the start of the period
+  const F = x => Math.floor(x / T) * (T / 2) + Math.min(mod(x, T), T / 2);
+  return (F(from + span) - F(from)) / span;
+}
+function renderBalance() {
+  const who = shown(), both = who.length === 2, cells = [];
+  const th = (text, cls) => h('span', { class: 'bal-th' + (cls ? ' ' + cls : ''), text: text });
+  cells.push(th(''));
+  if (both) cells.push(th(''));
+  cells.push(th('Позитивний'), th('Негативний'));
+  RHYTHMS.forEach(r => {
+    if (state.hidden.has(r.key)) return;
+    cells.push(h('span', { class: 'bal-sep' }));
+    if (both) cells.push(h('span', { class: 'bal-name', text: r.name }));
+    who.forEach(({ p, slot }) => {
+      const share = plusShare(state.start - p.b, WINDOW, r.period), plus = Math.round(share * 100);
+      const a = h('i', { class: 'b-' + r.key }), b = h('i', { class: 'b-' + r.key });
+      a.style.flex = share.toFixed(4) + ' 1 0'; b.style.flex = (1 - share).toFixed(4) + ' 1 0';
+      if (both) cells.push(h('span', { html: lineKey(r.key, slot, 24) }), h('span', { class: 'bal-who', text: p.name }));
+      else cells.push(h('span', { class: 'bal-name', text: r.name }));
+      cells.push(h('span', { class: 'bal-n plus', 'data-key': r.key, text: pct(plus) }), h('span', { class: 'bal-n minus', text: pct(100 - plus) }), h('span', { class: 'bar' }, a, b));
+    });
+    if (both) cells.push(h('span', { class: 'bal-pad' }));
+  });
+  $('#bal').replaceChildren(h('div', { class: 'bal-grid' + (both ? ' both' : '') }, ...cells));
+  renderTriple();
+  $('#bal-sub').textContent = rangeText(state.start, state.start + WINDOW - 1, MONTHS_SHORT);
+}
+
+/* Days on which the three classical rhythms cross zero together. Upwards they do it exactly, every 21252 days from birth.
+   Downwards an exact meeting is impossible (23 and 33 are odd, 28 is even), so the day is taken on which all three have
+   their downward critical day: the 28-day rhythm crosses at midnight, the other two at the following noon. */
+const TRIPLE = 23 * 28 * 33;
+const TRIPLE_DOWN = (() => { for (let n = 0; n < TRIPLE; n++) if (CLASSIC.every(r => stateOf(n, r.period) === 'down0')) return n; return -1; })();
+function phaseSign(n, T) {                      // which side of zero a rhythm is on; a day exactly at zero still belongs to the phase that is ending
+  const v = Math.sin(2 * Math.PI * n / T);
+  if (Math.abs(v) > 1e-9) return v > 0 ? 1 : -1;
+  return ((n % T) + T) % T === 0 ? -1 : 1;
+}
+function energyRuns(p, sign, count) {          // nearest stretches of days on which all three classical rhythms are above (or all below) zero
+  const at = n => CLASSIC.every(r => phaseSign(n, r.period) === (sign === '+' ? 1 : -1));
+  const out = []; let n = state.today - p.b;
+  while (at(n) && at(n - 1)) n--;               // a stretch that is under way is shown from its first day
+  for (let guard = 0; out.length < count && guard < 4000; guard++, n++) {
+    if (!at(n)) continue;
+    let end = n, best = n;
+    const mean = x => rhythmsAt(x)[4];
+    while (at(end + 1)) { end++; if (sign === '+' ? mean(end) > mean(best) : mean(end) < mean(best)) best = end; }
+    out.push({ from: n, to: end, best: best, value: mean(best) });
+    n = end;
+  }
+  return out;
+}
+function renderTriple() {
+  const who = shown(), sec = $('#tri-sec');
+  sec.hidden = who.length !== 1;                // only where one person is shown
+  if (sec.hidden) return;
+  const p = who[0].p, kids = [];
+  const row = (n, note, cls) => h('p', { class: 'tri-line' }, h('button', { class: 'link', type: 'button', text: longDate(p.b + n), onclick: () => { jumpTo(p.b + n); window.scrollTo(0, 0); } }), h('span', { class: cls || 'tri-age', text: note }));
+  const energy = (label, sign, gap) => {
+    kids.push(h('p', { class: gap ? 'tri-h tri-gap' : 'tri-h', text: label }));
+    for (const r of energyRuns(p, sign, 3)) kids.push(row(r.from, r.to > r.from ? '— ' + longDate(p.b + r.to) : '', 'tri-to'));
+  };
+  const cross = (label, offs, gap) => {
+    kids.push(h('p', { class: gap ? 'tri-h tri-gap' : 'tri-h', text: label }));
+    for (const n of offs) { const a = ageOf(p.b, p.b + n); kids.push(row(n, n ? a.y + ' ' + plural(a.y, 'рік', 'роки', 'років') : 'народження')); }
+  };
+  energy('Енергетичний підйом', '+');
+  energy('Енергетичний спад', '-', true);
+  cross('«Оновлення»', [0, TRIPLE, 2 * TRIPLE], true);
+  cross('«Обнулення»', [TRIPLE_DOWN, TRIPLE_DOWN + TRIPLE], true);
+  $('#tri').replaceChildren(...kids);
+}
+function setTheme(t) {
+  state.theme = t === 'light' || t === 'dark' ? t : 'auto';
+  if (state.theme === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', state.theme);
+}
+function renderFoot() {                         // a note appears only when the list is not safely in the account
+  const note = store.slow && store.mode === 'boot' ? 'Сховище не відповідає. Показую те, що збережено в цьому браузері; список оновиться, щойно з’явиться зв’язок.'
+    : store.mode === 'local' ? 'Список людей зберігається лише в цьому браузері.'
+    : store.mode === 'readonly' ? 'Сховище зараз недоступне. Показую збережену копію списку; змінювати його можна буде, коли з’явиться зв’язок.' : '';
+  const THEMES = [['auto', 'Як у системі'], ['light', 'Світла'], ['dark', 'Темна']];
+  const kids = [h('div', { class: 'theme' }, h('span', { id: 'theme-label', text: 'Тема' }),
+    h('div', { class: 'seg', role: 'group', 'aria-labelledby': 'theme-label' }, ...THEMES.map(t => h('button', { class: 'segbtn', type: 'button', 'data-f': 'theme-' + t[0], 'aria-pressed': state.theme === t[0] ? 'true' : 'false', text: t[1], onclick: () => { setTheme(t[0]); savePrefs(); renderFoot(); const b = document.querySelector('[data-f="theme-' + t[0] + '"]'); if (b) b.focus(); } }))))];
+  const rc = site();
+  if (rc) kids.unshift(accountBlock(rc));
+  else if (note) kids.unshift(h('p', { class: 'store-note', text: note }));
+  $('#foot').replaceChildren(...kids);
+}
+function accountBlock(rc) {                       // the site only: sign in with Google so the list follows the person to any device
+  const user = rc.user, box = h('div', { class: 'acct' });
+  const privacy = h('a', { class: 'link', href: 'privacy.html', text: 'Як зберігаються дані' });
+  if (!user) {
+    box.append(h('p', { class: 'store-note', text: 'Список людей зберігається лише в цьому браузері. Увійдіть через Google, і він буде з вами на всіх пристроях.' }),
+      h('div', { class: 'acct-row' }, h('button', { class: 'btn quiet', type: 'button', 'data-f': 'signin', text: 'Увійти через Google', onclick: () => rc.signIn().catch(e => { if (e && e.message) alertNote(e.message); }) }), privacy));
+    return box;
+  }
+  const note = store.mode === 'cloud' ? 'Ви увійшли як ' + (user.email || 'користувач Google') + '. Список зберігається у вашому акаунті.'
+    : store.mode === 'readonly' || store.slow ? 'Ви увійшли як ' + (user.email || 'користувач Google') + '. Сховище зараз недоступне, показую збережену копію списку.'
+    : 'Ви увійшли як ' + (user.email || 'користувач Google') + '.';
+  box.append(h('p', { class: 'store-note', text: note }),
+    h('div', { class: 'acct-row' },
+      h('button', { class: 'btn quiet', type: 'button', 'data-f': 'signout', text: 'Вийти', onclick: () => { lsSet({ list: null, uid: null, p1: null, p2: null }); rc.signOut(); } }),
+      h('button', { class: 'btn danger', type: 'button', 'data-f': 'wipe', text: 'Видалити мої дані', onclick: () => {
+        if (!window.confirm('Видалити ваш список людей з акаунта назавжди? Повернути його буде неможливо.')) return;
+        store.wiping = true; lsSet({ list: null, uid: null, p1: null, p2: null }); rc.wipe(store.doc);
+      } }),
+      privacy));
+  return box;
+}
+function alertNote(text) {
+  const n = h('p', { class: 'store-note', text: 'Увійти не вдалося: ' + text });
+  $('#foot').prepend(n); setTimeout(() => n.remove(), 8000);
+}
+
+/* ------------------------------------------------------------------ moving through time */
+function onSel() { renderMarker(); renderDay(); }
+function windowChanged() { state.hover = null; renderChart(); renderDay(); }
+function shift(k) { state.start += k; state.sel += k; windowChanged(); }
+function step(k) {
+  state.hover = null; state.sel += k;
+  const i = state.sel - state.start;
+  if (i < 0) { state.start -= 7; windowChanged(); } else if (i > WINDOW - 1) { state.start += 7; windowChanged(); } else onSel();
+}
+function jumpTo(n) { state.sel = n; state.start = n - TODAY_INDEX; windowChanged(); }
+function goToday() { state.today = todayNum(); jumpTo(state.today); }
+function setView(v) { state.view = v; savePrefs(); renderAll(); }
+
+/* ------------------------------------------------------------------ the list of people */
+const dlg = $('#sheet');
+function openSheet(slot, mode) {
+  state.sheet = { slot: slot, mode: mode || 'list', edit: null, confirm: false, rename: null, error: '' };
+  renderSheet();
+  if (!dlg.open) dlg.showModal();
+}
+function closeSheet() { state.sheet = null; if (dlg.open) dlg.close(); }
+function choose(id) {
+  const sh = state.sheet, slot = sh ? sh.slot : 'p1', other = slot === 'p1' ? 'p2' : 'p1';
+  if (state[other] === id) state[other] = state[slot];     // picking the other person's entry swaps the two
+  state[slot] = id;
+  if (slot === 'p2' && state.view === 'p1') state.view = 'both';
+  savePrefs(); closeSheet(); renderAll();
+}
+function renderSheet() {
+  const sh = state.sheet; if (!sh) return;
+  const title = $('#sheet-title'), body = $('#sheet-body');
+  if (sh.mode === 'form') { title.textContent = sh.edit ? 'Змінити дані' : 'Нова людина'; body.replaceChildren(personForm(sh)); return; }
+  title.textContent = sh.slot === 'p2' ? 'Друга особа' : 'Перша особа';
+  const d = cur(), p = parts(d), kids = [];
+  if (!canEdit()) kids.push(h('p', { class: 'note', text: 'Список можна буде змінювати, коли з’явиться зв’язок зі сховищем. Обирати людей можна вже зараз.' }));
+  kids.push(h('p', { class: 'cap', text: 'Підсумок на ' + two(p.d) + '.' + two(p.m) }));
+  for (const g of state.groups) {
+    const members = state.people.filter(x => x.group === g.id);
+    if (!members.length) continue;
+    if (sh.rename === g.id) {
+      const input = h('input', { class: 'inp', id: 'grp-name', type: 'text', maxlength: '40', value: g.name, 'aria-label': 'Назва групи' });
+      kids.push(h('form', { class: 'grp-form', onsubmit: e => { e.preventDefault(); g.name = input.value.trim().slice(0, 40); sh.rename = null; save(); renderSheet(); } }, input, h('button', { class: 'btn quiet', type: 'submit', text: 'Готово' })));
+    } else {
+      kids.push(h('div', { class: 'grp-head' }, h('span', { text: g.name || 'Без назви' }),
+        canEdit() ? h('button', { class: 'link', type: 'button', text: 'Перейменувати', 'aria-label': 'Перейменувати групу: ' + (g.name || 'без назви'), onclick: () => { sh.rename = g.id; renderSheet(); const f = $('#grp-name'); if (f) f.focus(); } }) : null));
+    }
+    for (const person of members) {
+      const mine = state[sh.slot] === person.id, theirs = state[sh.slot === 'p1' ? 'p2' : 'p1'] === person.id;
+      kids.push(h('div', { class: 'person' },
+        h('button', { class: 'pick', type: 'button', 'aria-pressed': mine ? 'true' : 'false', onclick: () => choose(person.id) },
+          h('span', { html: mine ? ICON.check : '' }),
+          h('span', null, h('span', { class: 'pn', text: person.name }), h('span', { class: 'pb', text: longDate(person.b) + (theirs ? (sh.slot === 'p1' ? ', друга особа' : ', перша особа') : '') }))),
+        h('span', { class: 'psum', text: fmt(rhythmsAt(d - person.b)[4]) }),
+        canEdit() ? h('button', { class: 'iconbtn', type: 'button', 'aria-label': 'Змінити дані: ' + person.name, html: ICON.pencil, onclick: () => { sh.mode = 'form'; sh.edit = person.id; sh.confirm = false; sh.error = ''; renderSheet(); } }) : h('span')));
+    }
+  }
+  if (canEdit()) kids.push(h('button', { class: 'btn quiet wide', type: 'button', text: 'Додати людину', onclick: () => { sh.mode = 'form'; sh.edit = null; sh.error = ''; renderSheet(); const f = $('#f-name'); if (f) f.focus(); } }));
+  body.replaceChildren(...kids);
+}
+function personForm(sh) {
+  const person = sh.edit ? personById(sh.edit) : null;
+  const base = person || personById(state[sh.slot]);
+  const name = h('input', { class: 'inp', id: 'f-name', type: 'text', maxlength: '60', autocomplete: 'off', value: person ? person.name : '' });
+  const birth = h('input', { class: 'inp', id: 'f-birth', type: 'date', min: '1900-01-01', max: iso(state.today), value: person ? person.birth : '' });
+  const group = h('select', { class: 'inp', id: 'f-group' });
+  for (const g of state.groups) if (state.people.some(x => x.group === g.id)) group.append(h('option', { value: g.id, text: g.name || 'Без назви' }));
+  group.append(h('option', { value: '', text: 'Нова група…' }));
+  group.value = base ? base.group : '';
+  const fresh = h('input', { class: 'inp', id: 'f-newgroup', type: 'text', maxlength: '40', autocomplete: 'off' });
+  const freshField = h('div', { class: 'field', hidden: group.value !== '' }, h('label', { for: 'f-newgroup', text: 'Назва нової групи' }), fresh);
+  group.addEventListener('change', () => { freshField.hidden = group.value !== ''; if (!freshField.hidden) fresh.focus(); });
+  const err = h('p', { class: 'err', role: 'alert', hidden: !sh.error, text: sh.error });
+  const fail = t => { sh.error = t; err.textContent = t; err.hidden = false; };
+  const form = h('form', { class: 'form', novalidate: true, onsubmit: e => {
+    e.preventDefault();
+    const nm = name.value.trim().slice(0, 60), b = fromIso(birth.value);
+    if (!nm) { fail('Впишіть ім’я.'); name.focus(); return; }
+    if (b == null) { fail('Оберіть дату народження: день, місяць і рік.'); birth.focus(); return; }
+    if (b > state.today) { fail('Дата народження не може бути пізнішою за сьогодні.'); birth.focus(); return; }
+    let gid = group.value;
+    if (!gid) { gid = newId('g'); state.groups.push({ id: gid, name: fresh.value.trim().slice(0, 40) }); }
+    if (person) { person.name = nm; person.birth = iso(b); person.b = b; person.group = gid; }
+    else { const id = newId('p'); state.people.push({ id: id, name: nm, birth: iso(b), b: b, group: gid }); state[sh.slot] = id; if (sh.slot === 'p2' && state.view === 'p1') state.view = 'both'; }
+    tidy(); save(); savePrefs();
+    if (person) { sh.mode = 'list'; sh.edit = null; sh.error = ''; renderAll(); } else { closeSheet(); renderAll(); }
+  } },
+    h('div', { class: 'field' }, h('label', { for: 'f-name', text: 'Ім’я' }), name),
+    h('div', { class: 'field' }, h('label', { for: 'f-birth', text: 'Дата народження' }), birth),
+    h('div', { class: 'field' }, h('label', { for: 'f-group', text: 'Група' }), group),
+    freshField, err,
+    h('div', { class: 'actions' },
+      h('button', { class: 'btn', type: 'submit', text: 'Зберегти' }),
+      h('button', { class: 'btn quiet', type: 'button', text: 'Скасувати', onclick: () => { if (state.people.length) { sh.mode = 'list'; sh.edit = null; sh.error = ''; renderSheet(); } else closeSheet(); } }),
+      person ? h('button', { class: 'btn danger', type: 'button', text: sh.confirm ? 'Так, видалити' : 'Видалити', onclick: e => {
+        if (!sh.confirm) { sh.confirm = true; e.currentTarget.textContent = 'Так, видалити'; return; }
+        state.people = state.people.filter(x => x.id !== person.id);
+        tidy(); fixSelection(); save(); savePrefs();
+        if (state.people.length) { sh.mode = 'list'; sh.edit = null; sh.confirm = false; renderAll(); } else { closeSheet(); renderAll(); }
+      } }) : null));
+  return form;
+}
+function tidy() {                               // groups without people are dropped
+  state.groups = state.groups.filter(g => state.people.some(p => p.group === g.id));
+}
+
+/* ------------------------------------------------------------------ events */
+$('#prev').innerHTML = ICON.left + '<span>Тиждень</span>';
+$('#next').innerHTML = '<span>Тиждень</span>' + ICON.right;
+$('#dprev').innerHTML = ICON.left;
+$('#dnext').innerHTML = ICON.right;
+$('#sheet-close').innerHTML = ICON.close;
+$('#prev').addEventListener('click', () => shift(-7));
+$('#next').addEventListener('click', () => shift(7));
+$('#dprev').addEventListener('click', () => step(-1));
+$('#dnext').addEventListener('click', () => step(1));
+$('#today').addEventListener('click', goToday);
+$('#jump').addEventListener('change', e => { const n = fromIso(e.target.value); if (n != null) jumpTo(n); });
+$('#sheet-close').addEventListener('click', closeSheet);
+dlg.addEventListener('close', () => { state.sheet = null; });
+dlg.addEventListener('click', e => { if (e.target === dlg) closeSheet(); });
+$('#tab-p1').addEventListener('click', () => setView('p1'));
+$('#tab-p2').addEventListener('click', () => { if (personById(state.p2)) setView('p2'); else openSheet('p2'); });
+$('#tab-both').addEventListener('click', () => setView('both'));
+
+(() => {                                       // the chart: drag or tap to choose a day; a mouse previews on hover
+  const host = $('#chart');
+  let drag = null;
+  const dayAt = e => { const r = host.getBoundingClientRect(); return state.start + Math.max(0, Math.min(WINDOW - 1, Math.floor((e.clientX - r.left - geo.m.l) / geo.dx))); };   // a day is the column to the right of its tick
+  const commit = d => { state.hover = null; if (d !== state.sel) { state.sel = d; onSel(); } else onSel(); };
+  host.addEventListener('pointerdown', e => {
+    if (!geo || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, live: e.pointerType === 'mouse' };
+    try { host.setPointerCapture(e.pointerId); } catch (_) { /* not essential */ }
+    if (drag.live) commit(dayAt(e));
+  });
+  host.addEventListener('pointermove', e => {
+    if (!geo) return;
+    if (drag && drag.id === e.pointerId) {
+      if (!drag.live && Math.abs(e.clientX - drag.x) > 6) drag.live = true;   // a finger starts choosing only once it moves sideways, so scrolling the page stays free
+      if (drag.live) commit(dayAt(e));
+    } else if (e.pointerType === 'mouse') { const d = dayAt(e); if (state.hover !== d) { state.hover = d; onSel(); } }
+  });
+  host.addEventListener('pointerup', e => {
+    if (!drag || drag.id !== e.pointerId) return;
+    if (!drag.live && Math.abs(e.clientX - drag.x) < 10 && Math.abs(e.clientY - drag.y) < 10) commit(dayAt(e));   // a tap
+    drag = null;
+  });
+  host.addEventListener('pointercancel', () => { drag = null; });
+  host.addEventListener('pointerleave', () => { if (!drag && state.hover != null) { state.hover = null; onSel(); } });
+  host.addEventListener('keydown', e => {
+    const k = e.key;
+    if (k === 'ArrowLeft') step(-1); else if (k === 'ArrowRight') step(1);
+    else if (k === 'PageUp') shift(-7); else if (k === 'PageDown') shift(7);
+    else if (k === 'Home') goToday(); else return;
+    e.preventDefault();
+  });
+  if (window.ResizeObserver) {
+    let raf = 0;
+    new ResizeObserver(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { const w = Math.floor(host.getBoundingClientRect().width); if (w && w !== lastWidth && !$('#app').hidden) renderChart(); }); }).observe(host);
+  } else window.addEventListener('resize', () => { if (!$('#app').hidden) renderChart(); });
+})();
+
+document.addEventListener('visibilitychange', () => {   // a page left open past midnight catches up with the calendar
+  if (document.hidden) return;
+  const t = todayNum();
+  if (t === state.today) return;
+  const home = atHome();
+  state.today = t;
+  if (home) jumpTo(t); else if (state.ready && state.people.length) { renderChart(); renderDay(); }
+});
+
+/* ------------------------------------------------------------------ start */
+function takeImport() {                        // the site only: a link ending in #import=… brings a list into this browser; signing in then adds it to the account
+  if (!site() || !/^#import=/.test(location.hash)) return;
+  try {
+    const bin = atob(decodeURIComponent(location.hash.slice(8)).replace(/-/g, '+').replace(/_/g, '/'));
+    const raw = JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0))));
+    const n = normalize(raw);
+    if (n.people.length) lsSet({ list: pack(n), uid: null, p1: n.people[0].id, p2: n.people[1] ? n.people[1].id : null, view: 'p1' });
+  } catch (e) { /* a broken link changes nothing */ }
+  try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { location.hash = ''; }
+}
+function start(saved) {
+  takeImport();
+  const s = lsGet();
+  if (s.view === 'p1' || s.view === 'p2' || s.view === 'both') state.view = s.view;
+  state.p1 = typeof s.p1 === 'string' ? s.p1 : null;
+  state.p2 = typeof s.p2 === 'string' ? s.p2 : null;
+  if (Array.isArray(s.hidden)) state.hidden = new Set(s.hidden.filter(k => SERIES.some(x => x.key === k)));
+  setTheme(s.theme);
+  if (s.list) { const n = normalize(s.list); state.groups = n.groups; state.people = n.people; state.ready = n.people.length > 0; }
+  if (saved && typeof saved.sel === 'number' && typeof saved.start === 'number') { state.sel = state.today + saved.sel; state.start = state.today + saved.start; }
+  renderAll();
+  connect().catch(() => { if (store.mode === 'boot') goLocal(); });
+}
+const hot = window.claude && window.claude.hot;
+if (hot && typeof hot.snapshot === 'function') hot.snapshot(() => ({ sel: state.sel - state.today, start: state.start - state.today }));
+if (hot && typeof hot.ready === 'function') hot.ready(start); else start((hot && hot.data) || {});
+})();
+</script>
+</body>
+</html>
