@@ -11,6 +11,7 @@
 - `tools/site_firebase.json` — публічні параметри веб-застосунку Firebase (проєкт `rhythms-online`). Секретів тут немає.
 - `tools/firestore.rules` — правила бази. Копія того, що опубліковано в консолі Firebase.
 - `tools/privacy.html` — сторінка «Як зберігаються дані».
+- `tools/icon-source.svg` — малюнок іконки «Хвиля дня»; з нього зроблено `icon.svg` і `icon-180/192/512.png` у корені.
 - Корінь (`index.html`, `cloud.js`, `privacy.html`, `fonts/`, іконки, `manifest.webmanifest`, `CNAME`) — зібраний сайт. Руками не правити.
 
 ## Як випустити нову версію
