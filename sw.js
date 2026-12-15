@@ -1,7 +1,7 @@
 /* rtm.onl offline worker. The page itself always comes from the network first, so a new release shows up on the next visit;
    the saved copy is used only when the network is gone or too slow. The list of people is never stored here:
    it lives in the browser's own storage and in the account. */
-var VERSION = '202612150802';
+var VERSION = '202612150811';
 var CACHE = 'rtm-' + VERSION;
 var SDK = 'https://www.gstatic.com/firebasejs/10.14.1/';
 var CORE = ['./', 'cloud.js?v=' + VERSION, 'manifest.webmanifest', 'icon.svg', 'icon-180.png', 'icon-192.png', 'fonts/fixel-var.woff2'];

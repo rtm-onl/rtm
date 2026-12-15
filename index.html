@@ -301,6 +301,9 @@ select.inp{background-image:linear-gradient(45deg,transparent 50%,var(--ink-2) 5
 .acct-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
 .acct-row .btn.danger{margin-left:0}
 .acct-row .link{padding-left:0}
+.grecaptcha-badge{visibility:hidden}
+.acct-fine{margin:0;color:var(--ink-3);font-size:12.5px;line-height:1.4}
+.acct-fine a{color:inherit}
 
 @media (max-width:479px){
   .span-label .long{display:none}
@@ -428,8 +431,8 @@ try { var t = JSON.parse(localStorage.getItem('bioritmy.v1') || '{}').theme; if 
   </div>
 </dialog>
 
-<script>window.RTM_FIREBASE = {"apiKey": "AIzaSyAW5KPI5YPbawEdZXih5TFpp2NwPBdPuXI", "authDomain": "rhythms-online.firebaseapp.com", "projectId": "rhythms-online", "storageBucket": "rhythms-online.firebasestorage.app", "messagingSenderId": "649403728239", "appId": "1:649403728239:web:25aa8d30d5b006d3e2689a"};</script>
-<script src="cloud.js?v=202612150802"></script>
+<script>window.RTM_FIREBASE = {"apiKey": "AIzaSyAW5KPI5YPbawEdZXih5TFpp2NwPBdPuXI", "authDomain": "rhythms-online.firebaseapp.com", "projectId": "rhythms-online", "storageBucket": "rhythms-online.firebasestorage.app", "messagingSenderId": "649403728239", "appId": "1:649403728239:web:25aa8d30d5b006d3e2689a", "appCheckKey": "6LfOJkguAAAAAD26RGSBI3rC4eGG2JaixFB2miwM"};</script>
+<script src="cloud.js?v=202612150811"></script>
 <script>if ('serviceWorker' in navigator) addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });</script>
 <script>
 (() => {
@@ -1348,9 +1351,12 @@ function renderFoot() {                         // a note appears only when the 
 function accountBlock(rc) {                       // the site only: sign in with Google so the list follows the person to any device
   const user = rc.user, box = h('div', { class: 'acct' });
   const privacy = h('a', { class: 'link', href: tr('privacy.html', 'privacy-en.html'), text: tr('Як зберігаються дані', 'How your data is kept') });
+  const fine = h('p', { class: 'acct-fine' }, tr('Сайт захищено reCAPTCHA; діють ', 'This site is protected by reCAPTCHA; Google '),
+    h('a', { href: 'https://policies.google.com/privacy', text: tr('Політика конфіденційності', 'Privacy Policy') }), tr(' та ', ' and '),
+    h('a', { href: 'https://policies.google.com/terms', text: tr('Умови використання', 'Terms of Service') }), tr(' Google.', ' apply.'));
   if (!user) {
     box.append(h('p', { class: 'store-note', text: tr('Список людей зберігається лише в цьому браузері. Увійдіть через Google, і він буде з вами на всіх пристроях.', 'The list of people is kept in this browser only. Sign in with Google and it will be with you on every device.') }),
-      h('div', { class: 'acct-row' }, h('button', { class: 'btn quiet', type: 'button', 'data-f': 'signin', text: tr('Увійти через Google', 'Sign in with Google'), onclick: () => rc.signIn().catch(e => { if (e && e.message) alertNote(e.message); }) }), privacy));
+      h('div', { class: 'acct-row' }, h('button', { class: 'btn quiet', type: 'button', 'data-f': 'signin', text: tr('Увійти через Google', 'Sign in with Google'), onclick: () => rc.signIn().catch(e => { if (e && e.message) alertNote(e.message); }) }), privacy), fine);
     return box;
   }
   const who = tr('Ви увійшли як ', 'Signed in as ') + (user.email || tr('користувач Google', 'a Google user'));
@@ -1364,7 +1370,7 @@ function accountBlock(rc) {                       // the site only: sign in with
         if (!window.confirm(tr('Видалити ваш список людей з акаунта назавжди? Повернути його буде неможливо.', 'Delete your list of people from the account for good? It cannot be restored.'))) return;
         store.wiping = true; lsSet({ list: null, uid: null, p1: null, p2: null }); rc.wipe(store.doc);
       } }),
-      privacy));
+      privacy), fine);
   return box;
 }
 function alertNote(text) { footNote(tr('Увійти не вдалося: ', 'Sign-in failed: ') + text); }
