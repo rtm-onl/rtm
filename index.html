@@ -297,6 +297,8 @@ select.inp{background-image:linear-gradient(45deg,transparent 50%,var(--ink-2) 5
 .btn.quiet:hover{background:var(--wash)}
 .btn.danger{background:none;color:var(--danger);border-color:transparent;margin-left:auto;padding:0 6px}
 .btn.wide{width:100%;margin-top:16px}
+.file-row{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 22px;margin-top:14px}
+.file-note{text-align:center;margin:8px 0 0}
 .acct{display:flex;flex-direction:column;gap:10px}
 .acct-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
 .acct-row .btn.danger{margin-left:0}
@@ -432,7 +434,7 @@ try { var t = JSON.parse(localStorage.getItem('bioritmy.v1') || '{}').theme; if 
 </dialog>
 
 <script>window.RTM_FIREBASE = {"apiKey": "AIzaSyAW5KPI5YPbawEdZXih5TFpp2NwPBdPuXI", "authDomain": "rhythms-online.firebaseapp.com", "projectId": "rhythms-online", "storageBucket": "rhythms-online.firebasestorage.app", "messagingSenderId": "649403728239", "appId": "1:649403728239:web:25aa8d30d5b006d3e2689a", "appCheckKey": "6LfOJkguAAAAAD26RGSBI3rC4eGG2JaixFB2miwM"};</script>
-<script src="cloud.js?v=202612150811"></script>
+<script src="cloud.js?v=202612150823"></script>
 <script>if ('serviceWorker' in navigator) addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });</script>
 <script>
 (() => {
@@ -962,7 +964,8 @@ function renderAll() {
       h('span', { text: store.slow ? tr('Збережений список поки недоступний: немає зв’язку зі сховищем. Щойно він з’явиться, список підвантажиться сам.', 'The saved list is not available yet: no connection to the storage. It will load by itself once the connection is back.')
         : store.mode === 'local' && store.inClaude ? tr('Сховище зі збереженим списком на цьому пристрої недоступне. Людей можна додати тут: вони збережуться лише в цьому браузері.', 'The storage with the saved list is not available on this device. You can add people here: they will be kept in this browser only.')
         : tr('Додайте першу людину: ім’я та дата народження. Графік з’явиться одразу.', 'Add the first person: name and date of birth. The chart appears at once.') }),
-      canEdit() ? h('button', { class: 'btn', type: 'button', text: tr('Додати людину', 'Add a person'), onclick: () => openSheet('p1', 'form') }) : null
+      canEdit() ? h('button', { class: 'btn', type: 'button', text: tr('Додати людину', 'Add a person'), onclick: () => openSheet('p1', 'form') }) : null,
+      canEdit() ? h('button', { class: 'link', type: 'button', 'data-f': 'import', text: tr('Додати список з файлу', 'Add a list from a file'), onclick: pickFile }) : null
     );
   }
   if (state.ready && has) { fixSelection(); renderTabs(); renderWho(); renderChart(); renderDay(); }
@@ -1342,7 +1345,6 @@ function renderFoot() {                         // a note appears only when the 
     h('div', { class: 'seg', role: 'group', 'aria-labelledby': 'lang-label' }, ...LANGS.map(t => h('button', { class: 'segbtn', type: 'button', lang: t[0], 'data-f': 'lang-' + t[0], 'aria-pressed': LANG === t[0] ? 'true' : 'false', text: t[1], onclick: () => { setLang(t[0]); const b = document.querySelector('[data-f="lang-' + t[0] + '"]'); if (b) b.focus(); } }))));
   const kids = [langRow, h('div', { class: 'theme' }, h('span', { id: 'theme-label', text: tr('Тема', 'Theme') }),
     h('div', { class: 'seg', role: 'group', 'aria-labelledby': 'theme-label' }, ...THEMES.map(t => h('button', { class: 'segbtn', type: 'button', 'data-f': 'theme-' + t[0], 'aria-pressed': state.theme === t[0] ? 'true' : 'false', text: t[1], onclick: () => { setTheme(t[0]); savePrefs(); renderFoot(); const b = document.querySelector('[data-f="theme-' + t[0] + '"]'); if (b) b.focus(); } }))))];
-  kids.push(fileRow());
   const rc = site();
   if (rc) kids.unshift(accountBlock(rc));
   else if (note) kids.unshift(h('p', { class: 'store-note', text: note }));
@@ -1380,12 +1382,13 @@ function footNote(text, atEnd) {                  // one short message at a time
   if (atEnd) $('#foot').append(n); else $('#foot').prepend(n);
   setTimeout(() => n.remove(), 8000);
 }
-function fileRow() {                             // a copy of the list as a file: to keep, to move to another browser, to bring back
-  return h('div', { class: 'theme' }, h('span', { text: tr('Список людей', 'List of people') }),
-    h('div', { class: 'acct-row' },
-      state.people.length ? h('button', { class: 'link', type: 'button', 'data-f': 'export', text: tr('Зберегти у файл', 'Save to a file'), onclick: exportList }) : null,
-      h('button', { class: 'link', type: 'button', 'data-f': 'import', text: tr('Додати з файлу', 'Add from a file'), onclick: pickFile })));
+function fileRow(sh) {                           // under the list: a copy of it as a file, to keep, to move to another browser, to bring back
+  return [h('div', { class: 'file-row' },
+      state.people.length ? h('button', { class: 'link', type: 'button', 'data-f': 'export', text: tr('Зберегти список у файл', 'Save the list to a file'), onclick: exportList }) : null,
+      canEdit() ? h('button', { class: 'link', type: 'button', 'data-f': 'import', text: tr('Додати з файлу', 'Add from a file'), onclick: pickFile }) : null),
+    sh.note ? h('p', { class: 'store-note file-note', role: 'status', text: sh.note }) : null];
 }
+function fileNote(text) { if (state.sheet && dlg.open) { state.sheet.note = text; renderSheet(); } else footNote(text); }
 function exportList() {
   const day = new Date(), d = day.getFullYear() + '-' + String(day.getMonth() + 1).padStart(2, '0') + '-' + String(day.getDate()).padStart(2, '0');
   const body = JSON.stringify({ app: 'rtm.onl', saved: d, list: serialize() }, null, 1);
@@ -1394,7 +1397,7 @@ function exportList() {
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
 }
 function pickFile() {
-  if (!canEdit()) { footNote(tr('Список ще не завантажився зі сховища. Спробуйте за хвилину.', 'The list has not loaded from the storage yet. Try again in a minute.'), true); return; }
+  if (!canEdit()) { fileNote(tr('Список ще не завантажився зі сховища. Спробуйте за хвилину.', 'The list has not loaded from the storage yet. Try again in a minute.')); return; }
   const inp = h('input', { type: 'file', accept: '.json,application/json', hidden: true });
   inp.addEventListener('change', () => { const f = inp.files && inp.files[0]; inp.remove(); if (f) importFile(f); });
   document.body.append(inp); inp.click();
@@ -1406,8 +1409,8 @@ function importFile(file) {
     const before = state.people.length;
     applyList(mergeLists(serialize(), pack(n))); save();
     const added = state.people.length - before;
-    footNote(added ? tr('Додано людей: ', 'People added: ') + added : tr('Усі люди з файлу вже є в списку.', 'Everyone in the file is already on the list.'), true);
-  }).catch(() => footNote(tr('Цей файл не схожий на список людей з rtm.onl.', 'This file does not look like a list of people from rtm.onl.'), true));
+    fileNote(added ? tr('Додано людей: ', 'People added: ') + added : tr('Усі люди з файлу вже є в списку.', 'Everyone in the file is already on the list.'));
+  }).catch(() => fileNote(tr('Цей файл не схожий на список людей з rtm.onl.', 'This file does not look like a list of people from rtm.onl.')));
 }
 
 /* ------------------------------------------------------------------ moving through time */
@@ -1467,6 +1470,7 @@ function renderSheet() {
     }
   }
   if (canEdit()) kids.push(h('button', { class: 'btn quiet wide', type: 'button', text: tr('Додати людину', 'Add a person'), onclick: () => { sh.mode = 'form'; sh.edit = null; sh.error = ''; renderSheet(); const f = $('#f-name'); if (f) f.focus(); } }));
+  kids.push(...fileRow(sh));
   body.replaceChildren(...kids);
 }
 function personForm(sh) {
