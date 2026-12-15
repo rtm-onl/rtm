@@ -11,9 +11,16 @@
   }
   var api = { user: null };
   var libs = load(base + 'firebase-app-compat.js')
-    .then(function () { return Promise.all([load(base + 'firebase-auth-compat.js'), load(base + 'firebase-firestore-compat.js')]); })
+    .then(function () {
+      var more = [load(base + 'firebase-auth-compat.js'), load(base + 'firebase-firestore-compat.js')];
+      if (cfg.appCheckKey) more.push(load(base + 'firebase-app-check-compat.js').catch(function () {}));
+      return Promise.all(more);
+    })
     .then(function () {
       firebase.initializeApp(cfg);
+      if (cfg.appCheckKey && firebase.appCheck) {   // App Check: the database answers only requests that come from rtm.onl itself
+        try { firebase.appCheck().activate(new firebase.appCheck.ReCaptchaV3Provider(cfg.appCheckKey), true); } catch (e) { /* the page keeps working; the database decides */ }
+      }
       firebase.auth().getRedirectResult().catch(function () { /* a sign-in that came back by redirect and failed: the page stays signed out */ });
       return firebase;
     });

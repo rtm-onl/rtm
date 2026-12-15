@@ -1311,6 +1311,7 @@ function renderFoot() {                         // a note appears only when the 
     h('div', { class: 'seg', role: 'group', 'aria-labelledby': 'lang-label' }, ...LANGS.map(t => h('button', { class: 'segbtn', type: 'button', lang: t[0], 'data-f': 'lang-' + t[0], 'aria-pressed': LANG === t[0] ? 'true' : 'false', text: t[1], onclick: () => { setLang(t[0]); const b = document.querySelector('[data-f="lang-' + t[0] + '"]'); if (b) b.focus(); } }))));
   const kids = [langRow, h('div', { class: 'theme' }, h('span', { id: 'theme-label', text: tr('Тема', 'Theme') }),
     h('div', { class: 'seg', role: 'group', 'aria-labelledby': 'theme-label' }, ...THEMES.map(t => h('button', { class: 'segbtn', type: 'button', 'data-f': 'theme-' + t[0], 'aria-pressed': state.theme === t[0] ? 'true' : 'false', text: t[1], onclick: () => { setTheme(t[0]); savePrefs(); renderFoot(); const b = document.querySelector('[data-f="theme-' + t[0] + '"]'); if (b) b.focus(); } }))))];
+  kids.push(fileRow());
   const rc = site();
   if (rc) kids.unshift(accountBlock(rc));
   else if (note) kids.unshift(h('p', { class: 'store-note', text: note }));
@@ -1338,9 +1339,41 @@ function accountBlock(rc) {                       // the site only: sign in with
       privacy));
   return box;
 }
-function alertNote(text) {
-  const n = h('p', { class: 'store-note', text: tr('Увійти не вдалося: ', 'Sign-in failed: ') + text });
-  $('#foot').prepend(n); setTimeout(() => n.remove(), 8000);
+function alertNote(text) { footNote(tr('Увійти не вдалося: ', 'Sign-in failed: ') + text); }
+function footNote(text, atEnd) {                  // one short message at a time, next to what it answers
+  document.querySelectorAll('#foot .flash').forEach(x => x.remove());
+  const n = h('p', { class: 'store-note flash', role: 'status', text: text });
+  if (atEnd) $('#foot').append(n); else $('#foot').prepend(n);
+  setTimeout(() => n.remove(), 8000);
+}
+function fileRow() {                             // a copy of the list as a file: to keep, to move to another browser, to bring back
+  return h('div', { class: 'theme' }, h('span', { text: tr('Список людей', 'List of people') }),
+    h('div', { class: 'acct-row' },
+      state.people.length ? h('button', { class: 'link', type: 'button', 'data-f': 'export', text: tr('Зберегти у файл', 'Save to a file'), onclick: exportList }) : null,
+      h('button', { class: 'link', type: 'button', 'data-f': 'import', text: tr('Додати з файлу', 'Add from a file'), onclick: pickFile })));
+}
+function exportList() {
+  const day = new Date(), d = day.getFullYear() + '-' + String(day.getMonth() + 1).padStart(2, '0') + '-' + String(day.getDate()).padStart(2, '0');
+  const body = JSON.stringify({ app: 'rtm.onl', saved: d, list: serialize() }, null, 1);
+  const a = h('a', { href: URL.createObjectURL(new Blob([body], { type: 'application/json' })), download: 'rtm-onl-' + d + '.json', hidden: true });
+  document.body.append(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+}
+function pickFile() {
+  if (!canEdit()) { footNote(tr('Список ще не завантажився зі сховища. Спробуйте за хвилину.', 'The list has not loaded from the storage yet. Try again in a minute.'), true); return; }
+  const inp = h('input', { type: 'file', accept: '.json,application/json', hidden: true });
+  inp.addEventListener('change', () => { const f = inp.files && inp.files[0]; inp.remove(); if (f) importFile(f); });
+  document.body.append(inp); inp.click();
+}
+function importFile(file) {
+  file.text().then(t => {
+    const raw = JSON.parse(t), n = normalize(raw && raw.list ? raw.list : raw);
+    if (!n.people.length) throw new Error('empty');
+    const before = state.people.length;
+    applyList(mergeLists(serialize(), pack(n))); save();
+    const added = state.people.length - before;
+    footNote(added ? tr('Додано людей: ', 'People added: ') + added : tr('Усі люди з файлу вже є в списку.', 'Everyone in the file is already on the list.'), true);
+  }).catch(() => footNote(tr('Цей файл не схожий на список людей з rtm.onl.', 'This file does not look like a list of people from rtm.onl.'), true));
 }
 
 /* ------------------------------------------------------------------ moving through time */
