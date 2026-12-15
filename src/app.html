@@ -2,7 +2,7 @@
 <html lang="uk">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="color-scheme" content="light dark">
 <title>Біоритми</title>
 <style>
@@ -96,6 +96,7 @@ button{-webkit-tap-highlight-color:transparent}
 
 /* the chart */
 .plot{background:var(--plot);border-radius:22px;box-shadow:var(--shadow);margin:0 -6px;padding:4px 0 2px}
+html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .chart{position:relative;touch-action:pan-y;-webkit-user-select:none;user-select:none;cursor:crosshair;border-radius:22px}
 .chart svg{display:block}
 .chart text{font-family:var(--font);font-stretch:87.5%}
@@ -310,9 +311,6 @@ select.inp{background-image:linear-gradient(45deg,transparent 50%,var(--ink-2) 5
   .plot{margin:0}
   .date{font-size:33px}
 }
-@media (min-width:720px){
-  .bal{max-width:520px}
-}
 @media (prefers-reduced-motion:no-preference){
   .tab,.segbtn,.sq,.ghost,.tog{transition:background-color .15s ease,color .15s ease}
 }
@@ -412,13 +410,15 @@ try { var t = JSON.parse(localStorage.getItem('bioritmy.v1') || '{}').theme; if 
 /* ------------------------------------------------------------------ the model, as in the workbook */
 // Bios.xlsx, sheet "Biorythms": value = SIN(2*PI()*(date - birth date)/period).
 // By the owner's decision of 25.11.2026 the Summary is the mean of the three classical rhythms; the intuitive one stays a line of its own.
+let LANG = 'uk';                                 // 'uk' or 'en'; chosen in the footer, remembered in this browser
+const tr = (uk, en) => (LANG === 'en' ? en : uk);
 const RHYTHMS = [
-  { key: 'phys', name: 'Фізичний', period: 23 },
-  { key: 'emo', name: 'Емоційний', period: 28 },
-  { key: 'int', name: 'Інтелектуальний', period: 33 },
-  { key: 'intu', name: 'Інтуїтивний', period: 38 },
+  { key: 'phys', name: 'Фізичний', uk: 'Фізичний', en: 'Physical', period: 23 },
+  { key: 'emo', name: 'Емоційний', uk: 'Емоційний', en: 'Emotional', period: 28 },
+  { key: 'int', name: 'Інтелектуальний', uk: 'Інтелектуальний', en: 'Intellectual', period: 33 },
+  { key: 'intu', name: 'Інтуїтивний', uk: 'Інтуїтивний', en: 'Intuitive', period: 38 },
 ];
-const SERIES = RHYTHMS.concat([{ key: 'sum', name: 'Підсумок', period: 0 }]);
+const SERIES = RHYTHMS.concat([{ key: 'sum', name: 'Підсумок', uk: 'Підсумок', en: 'Summary', period: 0 }]);
 const WINDOW = 31;       // days on the chart (rows 3..33 of the sheet), each drawn in full
 const TODAY_INDEX = 8;   // the sheet centres the window on today + 7, so today is the 9th day
 const DAY_MS = 86400000;
@@ -447,7 +447,7 @@ const isCrit = s => s === 'up0' || s === 'down0';
 const sideOf = s => (s === 'up0' || s === 'rise' || s === 'peak' || s === 'fall' ? '+' : '-');   // on a critical day: the side the rhythm enters
 function daysTo(n, T, test) { for (let k = 1; k <= T; k++) if (test(stateOf(n + k, T))) return k; return 0; }
 
-const STATE = {
+const STATE_UK = {
   up0: 'Критичний день: перехід у позитивну фазу',
   rise: 'Позитивний, іде вгору',
   peak: 'Пік',
@@ -459,7 +459,7 @@ const STATE = {
 };
 
 /* What the classical theory reads into each rhythm: plus, minus and the critical day. */
-const MEAN = {
+const MEAN_UK = {
   phys: {
     plus: 'Сил і витривалості більше, координація точніша. Навантаження, тренування й дорога даються легше.',
     minus: 'Організм відновлюється й накопичує сили, втома приходить раніше. Режим на ці дні: менші навантаження, довший сон.',
@@ -481,16 +481,9 @@ const MEAN = {
     crit: 'Внутрішній голос плутається. Здогади варто звіряти з фактами.',
   },
 };
-const LOWER = { phys: 'фізичний', emo: 'емоційний', int: 'інтелектуальний', intu: 'інтуїтивний' };
-const CRIT_TONE = {
-  phys: ['фізичного', 'обережність із навантаженнями й за кермом'],
-  emo: ['емоційного', 'стриманість у розмовах'],
-  int: ['інтелектуального', 'перевірка важливих рішень'],
-  intu: ['інтуїтивного', 'перевірка здогадів фактами'],
-};
 
 /* The four rhythms read together, by side: physical, emotional, intellectual, intuitive. Composed from the meanings above. */
-const ADVICE = {    // the day as a whole, by the sides of the four rhythms (physical, emotional, intellectual, intuitive): [worth doing, better to hold off]
+const ADVICE_UK = {    // the day as a whole, by the sides of the four rhythms (physical, emotional, intellectual, intuitive): [worth doing, better to hold off]
   '++++': ['братися за найважливіше: починати нове, вести складні переговори, виступати, давати собі серйозне навантаження.', 'від дрібниць, що з’їдають день, і від відкладання головного.'],
   '----': ['звичні справи, лад у паперах і вдома, прогулянки, довший сон.', 'від нових починань, великих рішень, суперечок і рекордних навантажень.'],
   '+++-': ['працювати за планом, тренуватися, домовлятися, рахувати.', 'від рішень за здогадом там, де можна перевірити.'],
@@ -508,25 +501,18 @@ const ADVICE = {    // the day as a whole, by the sides of the four rhythms (phy
   '--+-': ['читати, перевіряти зроблене, готувати рішення на потім.', 'від фізичних навантажень, людних місць і ризику.'],
   '---+': ['прислухатися до себе, записувати ідеї, відпочивати.', 'від негайних дій: втілення ідей хай зачекає кращих днів.'],
 };
-const CRIT_CARE = { phys: 'усе, де можна травмуватися: швидкість, висота, важке', emo: 'гострі розмови й рішення згарячу', int: 'підписи, розрахунки й усе, де помилка дорого коштує', intu: 'рішення за самим лише передчуттям' };
-const DOMAIN = { phys: 'рух і дорога', emo: 'спілкування', int: 'плани й рішення', intu: 'творчість і задуми' };
+const CRIT_CARE_UK = { phys: 'усе, де можна травмуватися: швидкість, висота, важке', emo: 'гострі розмови й рішення згарячу', int: 'підписи, розрахунки й усе, де помилка дорого коштує', intu: 'рішення за самим лише передчуттям' };
+const DOMAIN_UK = { phys: 'рух і дорога', emo: 'спілкування', int: 'плани й рішення', intu: 'творчість і задуми' };
 function toneShort(m) {
-  if (m >= 0.5) return 'Тонус високий';
-  if (m >= 0.15) return 'Тонус вищий за середній';
-  if (m > -0.15) return 'Позитивні й негативні фази в рівновазі';
-  if (m > -0.5) return 'Тонус нижчий за середній';
-  return 'Тонус низький';
-}
-function toneOf(m) {
-  if (m >= 0.5) return 'Загальний тонус високий.';
-  if (m >= 0.15) return 'Загальний тонус вищий за середній.';
-  if (m > -0.15) return 'Позитивні й негативні фази врівноважують одна одну.';
-  if (m > -0.5) return 'Загальний тонус нижчий за середній.';
-  return 'Загальний тонус низький.';
+  if (m >= 0.5) return tr('Тонус високий', 'High tone');
+  if (m >= 0.15) return tr('Тонус вищий за середній', 'Tone above average');
+  if (m > -0.15) return tr('Позитивні й негативні фази в рівновазі', 'Positive and negative phases in balance');
+  if (m > -0.5) return tr('Тонус нижчий за середній', 'Tone below average');
+  return tr('Тонус низький', 'Low tone');
 }
 
 /* Two people on the same day, rhythm by rhythm: both in plus, both in minus, on different sides, a critical day for either. */
-const PAIR = {      // pm: one in the positive phase, one in the negative; crit: at least one has a critical day. Advice is given by name.
+const PAIR_UK = {      // pm: one in the positive phase, one in the negative; crit: at least one has a critical day. Advice is given by name.
   phys: {
     pp: 'Обоє в силі: спільні навантаження й дорога даються легко.',
     mm: 'Обоє відновлюються. Спільні навантаження варто скоротити, додати спокою.',
@@ -558,25 +544,136 @@ const PAIR = {      // pm: one in the positive phase, one in the negative; crit:
 const CLASSIC = RHYTHMS.slice(0, 3);
 const compatPct = (d, T) => 200 * Math.abs(d / T - 0.5);
 function bandOf(c) {                       // c = correlation of the two curves
-  if (c >= 0.8) return 'майже збіг: підйоми й спади приходять разом';
-  if (c >= 0.3) return 'близькі фази: здебільшого рухаються в один бік';
-  if (c > -0.3) return 'фази незалежні: збігаються й розходяться порівну';
-  if (c > -0.8) return 'далекі фази: частіше рухаються в різні боки';
-  return 'протифаза: коли один на спаді, другий у силі';
+  if (c >= 0.8) return tr('майже збіг: підйоми й спади приходять разом', 'nearly in step: highs and lows come together');
+  if (c >= 0.3) return tr('близькі фази: здебільшого рухаються в один бік', 'close phases: mostly moving the same way');
+  if (c > -0.3) return tr('фази незалежні: збігаються й розходяться порівну', 'independent phases: as often together as apart');
+  if (c > -0.8) return tr('далекі фази: частіше рухаються в різні боки', 'distant phases: more often moving apart');
+  return tr('протифаза: коли один на спаді, другий у силі', 'opposite phases: when one is down, the other is strong');
 }
 function bandAll(c) {
-  if (c >= 0.5) return 'ритми пари близькі';
-  if (c >= 0.15) return 'ритми пари радше близькі';
-  if (c > -0.15) return 'ритми пари незалежні: десь збігаються, десь розходяться';
-  if (c > -0.5) return 'ритми пари радше розходяться';
-  return 'ритми пари здебільшого в протифазі';
+  if (c >= 0.5) return tr('ритми пари близькі', 'the pair’s rhythms are close');
+  if (c >= 0.15) return tr('ритми пари радше близькі', 'the pair’s rhythms are fairly close');
+  if (c > -0.15) return tr('ритми пари незалежні: десь збігаються, десь розходяться', 'the pair’s rhythms are independent: sometimes together, sometimes apart');
+  if (c > -0.5) return tr('ритми пари радше розходяться', 'the pair’s rhythms tend to diverge');
+  return tr('ритми пари здебільшого в протифазі', 'the pair’s rhythms are mostly in opposite phase');
 }
 
 /* ------------------------------------------------------------------ dates and words */
-const MONTHS_GEN = ['січня', 'лютого', 'березня', 'квітня', 'травня', 'червня', 'липня', 'серпня', 'вересня', 'жовтня', 'листопада', 'грудня'];
-const MONTHS_SHORT = ['січ.', 'лют.', 'бер.', 'квіт.', 'трав.', 'черв.', 'лип.', 'серп.', 'вер.', 'жовт.', 'лист.', 'груд.'];
-const WEEKDAYS = ['неділя', 'понеділок', 'вівторок', 'середа', 'четвер', 'п’ятниця', 'субота'];
-const WEEKDAYS_SHORT = ['нд', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
+const MONTHS_GEN_UK = ['січня', 'лютого', 'березня', 'квітня', 'травня', 'червня', 'липня', 'серпня', 'вересня', 'жовтня', 'листопада', 'грудня'];
+const MONTHS_SHORT_UK = ['січ.', 'лют.', 'бер.', 'квіт.', 'трав.', 'черв.', 'лип.', 'серп.', 'вер.', 'жовт.', 'лист.', 'груд.'];
+const WEEKDAYS_UK = ['неділя', 'понеділок', 'вівторок', 'середа', 'четвер', 'п’ятниця', 'субота'];
+const WEEKDAYS_SHORT_UK = ['нд', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
+
+/* English versions of the word lists above */
+const STATE_EN = {
+  up0: 'Critical day: turning positive', rise: 'Positive, rising', peak: 'Peak', fall: 'Positive, falling',
+  down0: 'Critical day: turning negative', drop: 'Negative, falling', trough: 'Low point', lift: 'Negative, rising',
+};
+const MEAN_EN = {
+  phys: {
+    plus: 'More strength and stamina, sharper coordination. Exercise, training and travel come easier.',
+    minus: 'The body recovers and builds up strength, fatigue comes sooner. For these days: lighter loads, longer sleep.',
+    crit: 'For a day or two the body loses its balance: reactions and coordination are unsteady. Take care at the wheel and in sport.',
+  },
+  emo: {
+    plus: 'Mood is even, people are easy to get along with. A good time for meetings and agreements.',
+    minus: 'More sensitive, more need to be alone. Sharp conversations are best put off.',
+    crit: 'Mood is shaky, reactions sharper than usual. On a day like this it is easy to quarrel over a trifle.',
+  },
+  int: {
+    plus: 'Thinking is quick, memory is sharp. Put hard problems and negotiations on these days.',
+    minus: 'Harder to focus, new things sink in more slowly. Time for routine work and for checking what is done.',
+    crit: 'Attention and memory let you down, judgements are unreliable. Move important decisions and signatures a day or two.',
+  },
+  intu: {
+    plus: 'Intuition is keen, guesses hit more often. Hunches deserve more trust.',
+    minus: 'Intuition is dulled, hunches miss more often. Rely on facts and numbers.',
+    crit: 'The inner voice gets confused. Check guesses against the facts.',
+  },
+};
+const ADVICE_EN = {
+  '++++': ['taking on what matters most: starting new things, tough negotiations, public speaking, serious workloads.', 'small stuff that eats the day, and putting off what matters.'],
+  '----': ['routine tasks, putting papers and home in order, walks, longer sleep.', 'new beginnings, big decisions, arguments and record workloads.'],
+  '+++-': ['working to plan, training, negotiating, doing the numbers.', 'deciding on a hunch where you can check.'],
+  '++-+': ['movement, meetings, matters that rest on trust and instinct.', 'signing and calculating without a second pair of eyes.'],
+  '+-++': ['focused work, hard problems, training.', 'sorting out relationships and delicate conversations.'],
+  '-+++': ['planning, negotiating, learning, creating.', 'overload, short sleep and long hours at the wheel.'],
+  '++--': ['sport, travel, company, work with your hands.', 'decisions with far-reaching effects, complex calculations and bets on hunches.'],
+  '--++': ['analysis, plans, writing, alone and unhurried.', 'heavy physical work, crowded meetings and arguments.'],
+  '+-+-': ['finishing what you started, calculating, checking, endurance work.', 'emotional conversations and improvisation.'],
+  '-+-+': ['time with loved ones, rest, creative work, new acquaintances.', 'hard work, precise calculations and signing documents.'],
+  '+--+': ['familiar physical work, sport, tasks where experience helps.', 'new hard problems, study and sharp conversations.'],
+  '-++-': ['negotiations, study, talks, writing.', 'physical strain and acting on first impressions.'],
+  '+---': ['movement, tidying up, simple physical work.', 'negotiations, hard decisions and sorting out relationships.'],
+  '-+--': ['company, rest, doing good things for loved ones.', 'workloads, calculations and serious decisions.'],
+  '--+-': ['reading, checking finished work, preparing decisions for later.', 'physical strain, crowded places and risk.'],
+  '---+': ['listening to yourself, writing ideas down, resting.', 'acting at once: let your ideas wait for better days.'],
+};
+const CRIT_CARE_EN = { phys: 'anything where you could get hurt: speed, heights, heavy lifting', emo: 'sharp conversations and decisions in the heat of the moment', int: 'signatures, calculations and anything where a mistake is costly', intu: 'decisions on a hunch alone' };
+const DOMAIN_EN = { phys: 'movement and travel', emo: 'communication', int: 'plans and decisions', intu: 'creativity and ideas' };
+const PAIR_EN = {
+  phys: {
+    pp: 'Both are strong: shared exertion and travel come easily.',
+    mm: 'Both are recovering. Cut down on shared exertion and add some rest.',
+    pm: ['Unequal strength.', 'take on the heavier part.', 'set the pace and save your strength.'],
+    crit: ['A critical day for shared activities.', 'take care at the wheel and in sport.', 'back the other up, take the wheel and the heavy lifting.'],
+  },
+  emo: {
+    pp: 'Both are in good spirits: easy to talk and relax together.',
+    mm: 'Both are sensitive, a trifle easily turns into a quarrel. Hard talks can wait, each needs some space.',
+    pm: ['Moods differ.', 'offer support, smooth the sharp edges.', 'give yourself some peace, put hard talks off.'],
+    crit: ['A critical day: words weigh more, reactions are sharper.', 'weigh your words, put arguments off.', 'give time and do not start arguments.'],
+  },
+  int: {
+    pp: 'Both think clearly: a good time to plan together and settle shared matters.',
+    mm: 'Both find it harder to focus. Shared decisions are best put off or checked later.',
+    pm: ['Clarity of mind differs.', 'take on analysis and the numbers.', 'check your own decisions twice.'],
+    crit: ['A critical day: errors of judgement are likely.', 'move important decisions.', 'check the numbers and the shared decisions.'],
+  },
+  intu: {
+    pp: 'Both read the situation and each other well: understanding without words.',
+    mm: 'Both have dulled intuition. Guesses about each other are safer checked in words.',
+    pm: ['Intuition differs.', 'trust your hunches.', 'rely on facts, check guesses in words.'],
+    crit: ['A critical day: hunches mislead.', 'do not rely on hunches.', 'speak plainly, without hints.'],
+  },
+};
+const MONTHS_GEN_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const MONTHS_SHORT_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const WEEKDAYS_EN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const WEEKDAYS_SHORT_EN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+let STATE = STATE_UK, MEAN = MEAN_UK, ADVICE = ADVICE_UK, PAIR = PAIR_UK, CRIT_CARE = CRIT_CARE_UK, DOMAIN = DOMAIN_UK,
+  MONTHS_GEN = MONTHS_GEN_UK, MONTHS_SHORT = MONTHS_SHORT_UK, WEEKDAYS = WEEKDAYS_UK, WEEKDAYS_SHORT = WEEKDAYS_SHORT_UK;
+function applyLang(l) {                         // switches every word list and the fixed labels of the page
+  LANG = l === 'en' ? 'en' : 'uk';
+  const en = LANG === 'en';
+  STATE = en ? STATE_EN : STATE_UK; MEAN = en ? MEAN_EN : MEAN_UK; ADVICE = en ? ADVICE_EN : ADVICE_UK; PAIR = en ? PAIR_EN : PAIR_UK;
+  CRIT_CARE = en ? CRIT_CARE_EN : CRIT_CARE_UK; DOMAIN = en ? DOMAIN_EN : DOMAIN_UK;
+  MONTHS_GEN = en ? MONTHS_GEN_EN : MONTHS_GEN_UK; MONTHS_SHORT = en ? MONTHS_SHORT_EN : MONTHS_SHORT_UK;
+  WEEKDAYS = en ? WEEKDAYS_EN : WEEKDAYS_UK; WEEKDAYS_SHORT = en ? WEEKDAYS_SHORT_EN : WEEKDAYS_SHORT_UK;
+  for (const r of SERIES) r.name = r[LANG];
+  document.documentElement.lang = LANG;
+  document.title = tr('Біоритми', 'Biorhythms');
+  const set = (sel, text, attr) => { const e = document.querySelector(sel); if (!e) return; if (attr) e.setAttribute(attr, text); else e.textContent = text; };
+  set('h1.vh', tr('Біоритми', 'Biorhythms'));
+  set('.tabs', tr('Чиї біоритми показати', 'Whose biorhythms to show'), 'aria-label');
+  set('.plot', tr('Графік на 31 день', '31-day chart'), 'aria-label');
+  set('#chart', tr('Обраний день на графіку', 'Chosen day on the chart'), 'aria-label');
+  set('#cap', tr('сьогодні', 'today'));
+  set('#prev', tr('На тиждень раніше', 'A week earlier'), 'aria-label');
+  set('#next', tr('На тиждень пізніше', 'A week later'), 'aria-label');
+  const wk = tr('Тиждень', 'Week');
+  const pv = document.querySelector('#prev span'), nx = document.querySelector('#next span');
+  if (pv) pv.textContent = wk; if (nx) nx.textContent = wk;
+  set('.day', tr('Обраний день у числах', 'The chosen day in numbers'), 'aria-label');
+  set('#dprev', tr('Попередній день', 'Previous day'), 'aria-label');
+  set('#dnext', tr('Наступний день', 'Next day'), 'aria-label');
+  set('label[for="jump"]', tr('Перейти до дати', 'Go to date'));
+  set('#today', tr('Сьогодні', 'Today'));
+  set('#bal-title', tr('Баланс фаз', 'Balance of phases'));
+  set('.bal-note', tr('Скільки часу впродовж наступного місяця кожен ритм проводитиме у позитивній фазі, а скільки в негативній.', 'How much of the coming month each rhythm spends in the positive phase and how much in the negative.'));
+  set('#tri-title', tr('Особливі дати', 'Special dates'));
+  set('#sheet-close', tr('Закрити', 'Close'), 'aria-label');
+}
 
 const dayNum = (y, m, d) => Math.round(Date.UTC(y, m - 1, d) / DAY_MS);
 function todayNum() { const t = new Date(); return dayNum(t.getFullYear(), t.getMonth() + 1, t.getDate()); }
@@ -591,18 +688,19 @@ function fromIso(s) {
   const n = dayNum(y, mo, d), p = parts(n);
   return p.y === y && p.m === mo && p.d === d ? n : null;
 }
-function plural(n, one, few, many) {
+function pluralUk(n, one, few, many) {
   const a = Math.abs(n) % 100, b = a % 10;
   if (a > 10 && a < 20) return many;
   if (b === 1) return one;
   if (b >= 2 && b <= 4) return few;
   return many;
 }
-const days = n => plural(n, 'день', 'дні', 'днів');
-const group3 = n => String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0');
+function plural(n, one, few, many) { return LANG === 'en' ? (Math.abs(n) === 1 ? one : many) : pluralUk(n, one, few, many); }
+const days = n => (LANG === 'en' ? (Math.abs(n) === 1 ? 'day' : 'days') : plural(n, 'день', 'дні', 'днів'));
+const group3 = n => String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, LANG === 'en' ? ',' : '\u00a0');
 function fmt(v) {                              // two decimals, rounded the way Excel's 0.00 format rounds
   const r = Math.round(Number((Math.abs(v) * 100).toPrecision(15))) / 100;
-  const s = r.toFixed(2).replace('.', ',');
+  const s = LANG === 'en' ? r.toFixed(2) : r.toFixed(2).replace('.', ',');
   return v < 0 && r !== 0 ? '\u2212' + s : s;
 }
 const longDate = n => { const p = parts(n); return p.d + ' ' + MONTHS_GEN[p.m - 1] + ' ' + p.y; };
@@ -656,7 +754,12 @@ state.sel = state.today;
 const LS_KEY = 'bioritmy.v1';
 function lsGet() { try { return JSON.parse(localStorage.getItem(LS_KEY) || 'null') || {}; } catch (e) { return {}; } }
 function lsSet(patch) { try { localStorage.setItem(LS_KEY, JSON.stringify(Object.assign(lsGet(), patch))); } catch (e) { /* storage may be unavailable: the page works without it */ } }
-function savePrefs() { lsSet({ view: state.view, p1: state.p1, p2: state.p2, hidden: Array.from(state.hidden), theme: state.theme }); }
+function savePrefs() { lsSet({ view: state.view, p1: state.p1, p2: state.p2, hidden: Array.from(state.hidden), theme: state.theme, lang: LANG }); }
+function defaultLang() {                         // Ukrainian unless the browser is set to some other language only
+  const l = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || 'uk']).map(x => String(x).toLowerCase());
+  return l.some(x => /^(uk|ru|be)\b/.test(x)) || !l[0] ? 'uk' : 'en';
+}
+function setLang(l) { applyLang(l); savePrefs(); renderAll(); }
 
 function normalize(raw) {                      // whatever comes from storage is checked before it is used
   const out = { groups: [], people: [] };
@@ -821,14 +924,14 @@ function renderAll() {
   const msg = $('#msg'), app = $('#app');
   app.hidden = !(state.ready && has);
   msg.hidden = state.ready && has;
-  if (!state.ready) msg.replaceChildren('Завантажую список людей…');
+  if (!state.ready) msg.replaceChildren(tr('Завантажую список людей…', 'Loading the list of people…'));
   else if (!has) {
     msg.replaceChildren(
-      h('strong', { text: 'Список людей порожній' }),
-      h('span', { text: store.slow ? 'Збережений список поки недоступний: немає зв’язку зі сховищем. Щойно він з’явиться, список підвантажиться сам.'
-        : store.mode === 'local' && store.inClaude ? 'Сховище зі збереженим списком на цьому пристрої недоступне. Людей можна додати тут: вони збережуться лише в цьому браузері.'
-        : 'Додайте першу людину: ім’я та дата народження. Графік з’явиться одразу.' }),
-      canEdit() ? h('button', { class: 'btn', type: 'button', text: 'Додати людину', onclick: () => openSheet('p1', 'form') }) : null
+      h('strong', { text: tr('Список людей порожній', 'The list of people is empty') }),
+      h('span', { text: store.slow ? tr('Збережений список поки недоступний: немає зв’язку зі сховищем. Щойно він з’явиться, список підвантажиться сам.', 'The saved list is not available yet: no connection to the storage. It will load by itself once the connection is back.')
+        : store.mode === 'local' && store.inClaude ? tr('Сховище зі збереженим списком на цьому пристрої недоступне. Людей можна додати тут: вони збережуться лише в цьому браузері.', 'The storage with the saved list is not available on this device. You can add people here: they will be kept in this browser only.')
+        : tr('Додайте першу людину: ім’я та дата народження. Графік з’явиться одразу.', 'Add the first person: name and date of birth. The chart appears at once.') }),
+      canEdit() ? h('button', { class: 'btn', type: 'button', text: tr('Додати людину', 'Add a person'), onclick: () => openSheet('p1', 'form') }) : null
     );
   }
   if (state.ready && has) { fixSelection(); renderTabs(); renderWho(); renderChart(); renderDay(); }
@@ -839,15 +942,15 @@ function renderAll() {
 function renderTabs() {
   const a = personById(state.p1), b = personById(state.p2);
   const set = (id, label, on, disabled) => { const t = $(id); t.textContent = label; t.setAttribute('aria-selected', on ? 'true' : 'false'); t.disabled = !!disabled; };
-  set('#tab-p1', a ? a.name : 'Перша особа', state.view === 'p1', false);
-  set('#tab-p2', b ? b.name : 'Друга особа', state.view === 'p2', false);
-  set('#tab-both', 'Разом', state.view === 'both', !(a && b));
+  set('#tab-p1', a ? a.name : tr('Перша особа', 'First person'), state.view === 'p1', false);
+  set('#tab-p2', b ? b.name : tr('Друга особа', 'Second person'), state.view === 'p2', false);
+  set('#tab-both', tr('Разом', 'Together'), state.view === 'both', !(a && b));
 }
 function renderWho() {
   $('#who').replaceChildren(...shown().map(({ p, slot }) => h('div', { class: 'who-row' },
     h('span', { html: lineKey('', slot) }),
     h('span', { class: 'who-text' }, h('span', { class: 'who-name', text: p.name }), h('span', { class: 'who-birth', text: longDate(p.b) })),
-    h('button', { class: 'link', type: 'button', text: 'Змінити', 'aria-label': 'Змінити: ' + p.name, onclick: () => openSheet(slot === 2 ? 'p2' : 'p1') })
+    h('button', { class: 'link', type: 'button', text: tr('Змінити', 'Change'), 'aria-label': tr('Змінити: ', 'Change: ') + p.name, onclick: () => openSheet(slot === 2 ? 'p2' : 'p1') })
   )));
 }
 
@@ -895,7 +998,7 @@ function renderChart() {
     out.push('<line class="tick" shape-rendering="crispEdges" x1="' + f(x) + '" x2="' + f(x) + '" y1="' + f(m.t + ph) + '" y2="' + f(m.t + ph + (p.w === 1 ? 6 : 3)) + '"/>');
     if (p.w !== 1 || i === WINDOW) continue;    // weeks start on Monday: a full-height line and a date under it
     if (ti !== i && ti + 1 !== i) out.push('<line class="g" shape-rendering="crispEdges" x1="' + f(x) + '" x2="' + f(x) + '" y1="' + m.t + '" y2="' + f(m.t + ph) + '"/>');
-    const label = (first ? 'пн ' : '') + p.d + (first || p.d <= 7 ? ' ' + MONTHS_SHORT[p.m - 1] : '');
+    const label = LANG === 'en' ? (first || p.d <= 7 ? MONTHS_SHORT[p.m - 1] + ' ' : '') + p.d : (first ? WEEKDAYS_SHORT[1] + ' ' : '') + p.d + (first || p.d <= 7 ? ' ' + MONTHS_SHORT[p.m - 1] : '');
     const anchor = x - m.l < 34 ? 'start' : (W - m.r - x < 30 ? 'end' : 'middle');
     out.push('<text class="ax" x="' + f(x) + '" y="' + (H - 6) + '" text-anchor="' + anchor + '">' + label + '</text>');
     first = false;
@@ -949,7 +1052,7 @@ function renderMarker() {
   }
   g.innerHTML = s;
   tag.hidden = false;
-  tag.textContent = d === state.today ? 'сьогодні' : WEEKDAYS_SHORT[p.w] + ' ' + p.d + '.' + two(p.m);
+  tag.textContent = d === state.today ? tr('сьогодні', 'today') : WEEKDAYS_SHORT[p.w] + ' ' + (LANG === 'en' ? MONTHS_SHORT[p.m - 1] + ' ' + p.d : p.d + '.' + two(p.m));
   const tw = tag.offsetWidth;
   const left = Math.max(2, Math.min(geo.W - tw - 2, x + geo.dx / 2 - tw / 2));
   tag.style.left = left + 'px';
@@ -963,7 +1066,7 @@ function renderMarker() {
 
 /* the selected day in numbers, the balance of phases for the charted period, and what the day is read to mean */
 const dateWords = n => { const p = parts(n); return p.d + ' ' + MONTHS_GEN[p.m - 1]; };
-const listAnd = a => (a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' та ' + a[a.length - 1]);
+const listAnd = a => (a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + tr(' та ', ' and ') + a[a.length - 1]);
 const lowerFirst = s => s.charAt(0).toLowerCase() + s.slice(1);
 const upperFirst = s => s.charAt(0).toUpperCase() + s.slice(1);
 const pct = v => Math.round(v) + '\u00a0%';
@@ -980,13 +1083,13 @@ function ageOf(b, n) {                         // whole years, months and days f
 }
 function livedText(b, day) {
   const n = day - b;
-  if (n < 0) return 'до народження ' + group3(n) + ' ' + days(n);
+  if (n < 0) return tr('до народження ', 'before birth: ') + group3(n) + ' ' + days(n);
   const a = ageOf(b, day), bits = [], total = group3(n) + ' ' + days(n);
-  if (a.y) bits.push(a.y + ' ' + plural(a.y, 'рік', 'роки', 'років'));
-  if (a.m) bits.push(a.m + ' ' + plural(a.m, 'місяць', 'місяці', 'місяців'));
+  if (a.y) bits.push(a.y + ' ' + plural(a.y, tr('рік', 'year'), 'роки', tr('років', 'years')));
+  if (a.m) bits.push(a.m + ' ' + plural(a.m, tr('місяць', 'month'), 'місяці', tr('місяців', 'months')));
   if (a.d) bits.push(a.d + ' ' + days(a.d));
   if (!a.y && !a.m) return total;
-  return (a.y && !a.m && !a.d ? 'рівно ' : '') + bits.join(' ') + ' (' + total + ')';
+  return (a.y && !a.m && !a.d ? tr('рівно ', 'exactly ') : '') + bits.join(' ') + ' (' + total + ')';
 }
 function critIcon(key, slot) {
   return '<svg class="ico" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" focusable="false">' + (slot === 2
@@ -1006,10 +1109,10 @@ function dial(key, T, marks) {                  // where the rhythm stands in it
 }
 function aheadText(n, T, day) {                 // what the cycle brings next
   const s = stateOf(n, T), bits = [];
-  if (s === 'up0' || s === 'rise') bits.push('пік ' + dateWords(day + daysTo(n, T, x => x === 'peak')));
-  if (s === 'down0' || s === 'drop') bits.push('нижня точка ' + dateWords(day + daysTo(n, T, x => x === 'trough')));
-  bits.push('критичний день ' + dateWords(day + daysTo(n, T, isCrit)));
-  return 'Далі: ' + bits.join(', ') + '.';
+  if (s === 'up0' || s === 'rise') bits.push(tr('пік ', 'peak ') + dateWords(day + daysTo(n, T, x => x === 'peak')));
+  if (s === 'down0' || s === 'drop') bits.push(tr('нижня точка ', 'low point ') + dateWords(day + daysTo(n, T, x => x === 'trough')));
+  bits.push(tr('критичний день ', 'critical day ') + dateWords(day + daysTo(n, T, isCrit)));
+  return tr('Далі: ', 'Next: ') + bits.join(', ') + '.';
 }
 function soloRhythm(se, k, x, day) {
   const st = x.st[k], crit = isCrit(st);
@@ -1023,16 +1126,16 @@ function adviceLine(label, text) { return h('p', { class: 'todo' }, h('b', { tex
 function soloSummary(x) {                       // not the signals again, but what the combination is good for; a rhythm on a critical day counts as unreliable
   const crit = RHYTHMS.filter((r, k) => isCrit(x.st[k]));
   const adv = ADVICE[x.st.map(st => isCrit(st) ? '-' : sideOf(st)).join('')], out = [];
-  out.push(adviceLine('Варто:', adv[0]));
-  out.push(adviceLine('Краще утриматись', adv[1]));
-  if (crit.length) out.push(adviceLine('Особлива обережність:', crit.map(r => CRIT_CARE[r.key]).join('; ') + '.'));
+  out.push(adviceLine(tr('Варто:', 'Good for:'), adv[0]));
+  out.push(adviceLine(tr('Краще утриматись', 'Better avoid:'), adv[1]));
+  if (crit.length) out.push(adviceLine(tr('Особлива обережність:', 'Take special care with:'), crit.map(r => CRIT_CARE[r.key]).join('; ') + '.'));
   return out;
 }
 function shiftOf(a, b, T) { return mod(b.person.b - a.person.b, T); }
 function compatOf(a, b, T) { return compatPct(shiftOf(a, b, T), T); }
 function compatAll(a, b) { let t = 0; for (const r of CLASSIC) t += compatOf(a, b, r.period) / CLASSIC.length; return t; }
 function pairRhythm(se, k, info) {
-  const a = info[0], b = info[1], sa = a.st[k], sb = b.st[k], T = se.period;
+  const a = info[0], b = info[1], sa = a.st[k], sb = b.st[k], P = se.period;
   const key = isCrit(sa) || isCrit(sb) ? 'crit' : sideOf(sa) !== sideOf(sb) ? 'pm' : sideOf(sa) === '+' ? 'pp' : 'mm';
   const line = h('p', { class: 'who2' });
   info.forEach((x, i) => line.append(h('b', { text: x.person.name + ': ' }), lowerFirst(STATE[x.st[k]]).replace(': ', ', ') + (i ? '.' : '. ')));
@@ -1043,11 +1146,11 @@ function pairRhythm(se, k, info) {
     advice.push(h('p', { class: 'say', text: text[0] }));
     info.forEach(x => advice.push(h('p', { class: 'todo' }, h('b', { text: x.person.name + ': ' }), first(x) ? text[1] : text[2])));
   }
-  const d = shiftOf(a, b, T), near = Math.min(d, T - d);
+  const d = shiftOf(a, b, P), near = Math.min(d, P - d);
   return [
     line,
     ...advice,
-    h('p', { class: 'next', text: 'Сумісність ' + pct(compatOf(a, b, T)) + ', ' + bandOf(Math.cos(2 * Math.PI * d / T)) + '. ' + (near ? 'Зсув циклів: ' + near + ' ' + days(near) + ' із ' + T + '.' : 'Цикли збігаються день у день.') }),
+    h('p', { class: 'next', text: tr('Сумісність ', 'Compatibility ') + pct(compatOf(a, b, P)) + ', ' + bandOf(Math.cos(2 * Math.PI * d / P)) + '. ' + (near ? tr('Зсув циклів: ', 'Cycle shift: ') + near + ' ' + days(near) + tr(' із ', ' of ') + P + '.' : tr('Цикли збігаються день у день.', 'The cycles match day for day.')) }),
   ];
 }
 function pairSummary(info) {
@@ -1058,17 +1161,17 @@ function pairSummary(info) {
   const mm = pick((x, y) => calm(x, y) && sideOf(x) === '-' && sideOf(y) === '-');
   const pm = pick((x, y) => calm(x, y) && sideOf(x) !== sideOf(y));
   const dom = list => listAnd(list.map(r => DOMAIN[r.key]));
-  const adv = pp.length >= 3 ? ['спільні починання, поїздки, важливі розмови, рішення на двох.', 'від дня нарізно.']
-    : mm.length >= 3 ? ['спокійний день удвох, звичні справи, відпочинок.', 'від з’ясування стосунків, великих спільних рішень і виснажливих планів.']
-    : pm.length >= 3 ? ['розподілити ролі: веде той, хто в позитивній фазі, другий підтримує.', 'від вимоги однакового темпу й суперечок через дрібниці.']
-    : [pp.length ? 'разом братися за те, де обоє в позитивній фазі: ' + dom(pp) + '.' : 'кожному зайнятися своїм, а спільне звести до простого.',
-       mm.length ? 'від спільних справ там, де обоє в негативній фазі: ' + dom(mm) + '.' : 'від суперечок через різний темп.'];
-  out.push(adviceLine('Варто:', adv[0]));
-  out.push(adviceLine('Краще утриматись', adv[1]));
-  info.forEach(x => { const crit = RHYTHMS.filter((r, k) => isCrit(x.st[k])); if (crit.length) out.push(h('p', { class: 'todo' }, h('b', { text: x.person.name + ', особлива обережність: ' }), crit.map(r => CRIT_CARE[r.key]).join('; ') + '.')); });
+  const adv = pp.length >= 3 ? [tr('спільні починання, поїздки, важливі розмови, рішення на двох.', 'joint ventures, trips, important talks, decisions made together.'), tr('від дня нарізно.', 'spending the day apart.')]
+    : mm.length >= 3 ? [tr('спокійний день удвох, звичні справи, відпочинок.', 'a quiet day together, routine tasks, rest.'), tr('від з’ясування стосунків, великих спільних рішень і виснажливих планів.', 'sorting out the relationship, big joint decisions and exhausting plans.')]
+    : pm.length >= 3 ? [tr('розподілити ролі: веде той, хто в позитивній фазі, другий підтримує.', 'splitting roles: the one in the positive phase leads, the other supports.'), tr('від вимоги однакового темпу й суперечок через дрібниці.', 'demanding the same pace and arguing over trifles.')]
+    : [pp.length ? tr('разом братися за те, де обоє в позитивній фазі: ', 'doing together what you are both positive in: ') + dom(pp) + '.' : tr('кожному зайнятися своїм, а спільне звести до простого.', 'each doing their own thing and keeping joint matters simple.'),
+       mm.length ? tr('від спільних справ там, де обоє в негативній фазі: ', 'joint efforts where you are both negative: ') + dom(mm) + '.' : tr('від суперечок через різний темп.', 'arguing over different paces.')];
+  out.push(adviceLine(tr('Варто:', 'Good for:'), adv[0]));
+  out.push(adviceLine(tr('Краще утриматись', 'Better avoid:'), adv[1]));
+  info.forEach(x => { const crit = RHYTHMS.filter((r, k) => isCrit(x.st[k])); if (crit.length) out.push(h('p', { class: 'todo' }, h('b', { text: x.person.name + tr(', особлива обережність: ', ', take special care with: ') }), crit.map(r => CRIT_CARE[r.key]).join('; ') + '.')); });
   let corr = 0;
   for (const r of CLASSIC) corr += Math.cos(2 * Math.PI * shiftOf(a, b, r.period) / r.period) / CLASSIC.length;
-  out.push(h('p', { class: 'next', text: 'Сумісність за трьома класичними ритмами загалом: ' + pct(compatAll(a, b)) + ', ' + bandAll(corr) + '. Число показує частку днів, коли обоє по один бік від нуля.' }));
+  out.push(h('p', { class: 'next', text: tr('Сумісність за трьома класичними ритмами загалом: ', 'Overall compatibility over the three classical rhythms: ') + pct(compatAll(a, b)) + ', ' + bandAll(corr) + tr('. Число показує частку днів, коли обоє по один бік від нуля.', '. The number is the share of days when both are on the same side of zero.') }));
   return out;
 }
 function renderDay() {
@@ -1081,7 +1184,7 @@ function renderDay() {
   const info = who.map(({ p: person, slot }) => { const n = d - person.b; return { person: person, slot: slot, n: n, v: rhythmsAt(n), next: rhythmsAt(n + 1), st: RHYTHMS.map(r => stateOf(n, r.period)) }; });
   $('#lived').replaceChildren(...info.map(x => both
     ? h('div', { class: 'lived-row' }, h('span', { html: lineKey('', x.slot, 30) }), h('span', { class: 'lived-text' }, h('span', { class: 'lived-name', text: x.person.name }), h('span', { text: livedText(x.person.b, d) })))
-    : h('span', { text: (x.n < 0 ? '' : 'Вік: ') + livedText(x.person.b, d) })));
+    : h('span', { text: (x.n < 0 ? '' : tr('Вік: ', 'Age: ')) + livedText(x.person.b, d) })));
 
   // the day in numbers: one row per rhythm, the summary last
   const rows = $('#rows'), kids = [];
@@ -1089,16 +1192,16 @@ function renderDay() {
   if (both) kids.push(h('div', { class: 'blk cols' }, h('span'), h('span'), ...info.map(x => h('span', { class: 'colhead' }, h('span', { text: x.person.name }), h('span', { html: lineKey('', x.slot, 30) })))));
   SERIES.forEach((se, k) => {
     const sum = se.key === 'sum', off = state.hidden.has(se.key), slot = both ? 1 : info[0].slot;
-    const tog = h('button', { class: 'tog', type: 'button', 'data-f': 'tog-' + se.key, 'aria-pressed': off ? 'false' : 'true', 'aria-label': se.name + ': показувати на графіку',
+    const tog = h('button', { class: 'tog', type: 'button', 'data-f': 'tog-' + se.key, 'aria-pressed': off ? 'false' : 'true', 'aria-label': se.name + tr(': показувати на графіку', ': show on the chart'),
       html: sum ? lineKey('sum', slot, 28) : dial(se.key, se.period, info.map(x => ({ n: x.n, slot: x.slot }))), onclick: () => toggleSeries(se.key) });
     let sub;
-    if (both) sub = h('span', { class: 'sub', text: (sum ? 'Сумісність загалом ' : 'Сумісність ') + pct(sum ? compatAll(info[0], info[1]) : compatOf(info[0], info[1], se.period)) });
+    if (both) sub = h('span', { class: 'sub', text: (sum ? tr('Сумісність загалом ', 'Overall compatibility ') : tr('Сумісність ', 'Compatibility ')) + pct(sum ? compatAll(info[0], info[1]) : compatOf(info[0], info[1], se.period)) });
     else if (sum) sub = h('span', { class: 'sub', text: toneShort(info[0].v[4]) });
-    else { const st = info[0].st[k], crit = isCrit(st); sub = h('span', { class: 'sub' + (crit ? ' crit' : '') }, crit ? h('span', { html: critIcon(se.key, slot) }) : null, upperFirst(STATE[st].replace('Критичний день: ', ''))); }
+    else { const st = info[0].st[k], crit = isCrit(st); sub = h('span', { class: 'sub' + (crit ? ' crit' : '') }, crit ? h('span', { html: critIcon(se.key, slot) }) : null, upperFirst(STATE[st].replace(/^[^:]*: /, ''))); }
     const cells = info.map(x => {
       const up = x.next[k] > x.v[k];
-      const val = h('span', { class: 'val' }, h('span', { class: 'arr', html: (up ? ICON.up : ICON.down) + '<span class="vh">' + (up ? 'зростає' : 'спадає') + '</span>' }), h('span', { class: 'num', text: fmt(x.v[k]) }));
-      return both || sum ? val : h('span', { class: 'vals' }, val, h('span', { class: 'cyc', text: (left => 'ще ' + left + ' ' + days(left))(se.period - 1 - mod(x.n, se.period)) }));
+      const val = h('span', { class: 'val' }, h('span', { class: 'arr', html: (up ? ICON.up : ICON.down) + '<span class="vh">' + (up ? tr('зростає', 'rising') : tr('спадає', 'falling')) + '</span>' }), h('span', { class: 'num', text: fmt(x.v[k]) }));
+      return both || sum ? val : h('span', { class: 'vals' }, val, h('span', { class: 'cyc', text: (left => tr('ще ', '') + left + ' ' + days(left) + tr('', ' left'))(se.period - 1 - mod(x.n, se.period)) }));
     });
     kids.push(h('div', { class: 'blk' + (sum ? ' sum' : '') + (off ? ' off' : ''), 'data-key': se.key }, tog, h('span', { class: 'nm' }, h('span', { class: 'nm-name', text: se.name }), sub), ...cells));
   });
@@ -1108,10 +1211,10 @@ function renderDay() {
   const read = [], slot1 = both ? 1 : info[0].slot;
   const block = (key, title, body) => h('div', { class: 'rd', 'data-key': key }, h('h3', { class: 'rd-h' }, h('span', { html: lineKey(key, slot1, 22) }), title), ...body);
   RHYTHMS.forEach((se, k) => { if (!state.hidden.has(se.key)) read.push(block(se.key, se.name, both ? pairRhythm(se, k, info) : soloRhythm(se, k, info[0], d))); });
-  read.push(block('sum', both ? 'Пара загалом' : 'День загалом', both ? pairSummary(info) : soloSummary(info[0])));
-  $('#read-title').textContent = both ? 'Що означає цей день для пари' : 'Що означає цей день';
+  read.push(block('sum', both ? tr('Пара загалом', 'The pair overall') : tr('День загалом', 'The day overall'), both ? pairSummary(info) : soloSummary(info[0])));
+  $('#read-title').textContent = both ? tr('Що означає цей день для пари', 'What this day means for the pair') : tr('Що означає цей день', 'What this day means');
   $('#read').replaceChildren(...read);
-  $('#hint').textContent = 'Кільце біля назви показує місце ритму в циклі: точка рухається за годинниковою стрілкою, зверху позитивна фаза, знизу негативна. Торкніться кільця, щоб сховати лінію на графіку або повернути її. Кружечок на нульовій лінії позначає критичний день.' + (both ? ' Порожня точка на кільці й ромб на графіку належать другій особі.' : '');
+  $('#hint').textContent = tr('Кільце біля назви показує місце ритму в циклі: точка рухається за годинниковою стрілкою, зверху позитивна фаза, знизу негативна. Торкніться кільця, щоб сховати лінію на графіку або повернути її. Кружечок на нульовій лінії позначає критичний день.', 'The ring by the name shows where the rhythm is in its cycle: the dot moves clockwise, the upper half is the positive phase, the lower half the negative. Tap the ring to hide the line on the chart or bring it back. A small circle on the zero line marks a critical day.') + (both ? tr(' Порожня точка на кільці й ромб на графіку належать другій особі.', ' A hollow dot on the ring and a diamond on the chart belong to the second person.') : '');
   if (keep) { const e = document.querySelector('[data-f="' + keep + '"]'); if (e && e !== document.activeElement) e.focus(); }
 }
 function toggleSeries(key) {
@@ -1130,7 +1233,7 @@ function renderBalance() {
   const th = (text, cls) => h('span', { class: 'bal-th' + (cls ? ' ' + cls : ''), text: text });
   cells.push(th(''));
   if (both) cells.push(th(''));
-  cells.push(th('Позитивний'), th('Негативний'));
+  cells.push(th(tr('Позитивний', 'Positive')), th(tr('Негативний', 'Negative')));
   RHYTHMS.forEach(r => {
     if (state.hidden.has(r.key)) return;
     cells.push(h('span', { class: 'bal-sep' }));
@@ -1186,12 +1289,12 @@ function renderTriple() {
   };
   const cross = (label, offs, gap) => {
     kids.push(h('p', { class: gap ? 'tri-h tri-gap' : 'tri-h', text: label }));
-    for (const n of offs) { const a = ageOf(p.b, p.b + n); kids.push(row(n, n ? a.y + ' ' + plural(a.y, 'рік', 'роки', 'років') : 'народження')); }
+    for (const n of offs) { const a = ageOf(p.b, p.b + n); kids.push(row(n, n ? a.y + ' ' + plural(a.y, tr('рік', 'year'), 'роки', tr('років', 'years')) : tr('народження', 'birth'))); }
   };
-  energy('Енергетичний підйом', '+');
-  energy('Енергетичний спад', '-', true);
-  cross('«Оновлення»', [0, TRIPLE, 2 * TRIPLE], true);
-  cross('«Обнулення»', [TRIPLE_DOWN, TRIPLE_DOWN + TRIPLE], true);
+  energy(tr('Енергетичний підйом', 'Energy high'), '+');
+  energy(tr('Енергетичний спад', 'Energy low'), '-', true);
+  cross(tr('«Оновлення»', '“Renewal”'), [0, TRIPLE, 2 * TRIPLE], true);
+  cross(tr('«Обнулення»', '“Reset”'), [TRIPLE_DOWN, TRIPLE_DOWN + TRIPLE], true);
   $('#tri').replaceChildren(...kids);
 }
 function setTheme(t) {
@@ -1199,11 +1302,14 @@ function setTheme(t) {
   if (state.theme === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', state.theme);
 }
 function renderFoot() {                         // a note appears only when the list is not safely in the account
-  const note = store.slow && store.mode === 'boot' ? 'Сховище не відповідає. Показую те, що збережено в цьому браузері; список оновиться, щойно з’явиться зв’язок.'
-    : store.mode === 'local' ? 'Список людей зберігається лише в цьому браузері.'
-    : store.mode === 'readonly' ? 'Сховище зараз недоступне. Показую збережену копію списку; змінювати його можна буде, коли з’явиться зв’язок.' : '';
-  const THEMES = [['auto', 'Як у системі'], ['light', 'Світла'], ['dark', 'Темна']];
-  const kids = [h('div', { class: 'theme' }, h('span', { id: 'theme-label', text: 'Тема' }),
+  const note = store.slow && store.mode === 'boot' ? tr('Сховище не відповідає. Показую те, що збережено в цьому браузері; список оновиться, щойно з’явиться зв’язок.', 'The storage is not responding. Showing what is saved in this browser; the list will update once the connection is back.')
+    : store.mode === 'local' ? tr('Список людей зберігається лише в цьому браузері.', 'The list of people is kept in this browser only.')
+    : store.mode === 'readonly' ? tr('Сховище зараз недоступне. Показую збережену копію списку; змінювати його можна буде, коли з’явиться зв’язок.', 'The storage is unavailable right now. Showing a saved copy of the list; it can be changed once the connection is back.') : '';
+  const THEMES = [['auto', tr('Як у системі', 'System')], ['light', tr('Світла', 'Light')], ['dark', tr('Темна', 'Dark')]];
+  const LANGS = [['uk', 'Українська'], ['en', 'English']];
+  const langRow = h('div', { class: 'theme' }, h('span', { id: 'lang-label', text: tr('Мова', 'Language') }),
+    h('div', { class: 'seg', role: 'group', 'aria-labelledby': 'lang-label' }, ...LANGS.map(t => h('button', { class: 'segbtn', type: 'button', lang: t[0], 'data-f': 'lang-' + t[0], 'aria-pressed': LANG === t[0] ? 'true' : 'false', text: t[1], onclick: () => { setLang(t[0]); const b = document.querySelector('[data-f="lang-' + t[0] + '"]'); if (b) b.focus(); } }))));
+  const kids = [langRow, h('div', { class: 'theme' }, h('span', { id: 'theme-label', text: tr('Тема', 'Theme') }),
     h('div', { class: 'seg', role: 'group', 'aria-labelledby': 'theme-label' }, ...THEMES.map(t => h('button', { class: 'segbtn', type: 'button', 'data-f': 'theme-' + t[0], 'aria-pressed': state.theme === t[0] ? 'true' : 'false', text: t[1], onclick: () => { setTheme(t[0]); savePrefs(); renderFoot(); const b = document.querySelector('[data-f="theme-' + t[0] + '"]'); if (b) b.focus(); } }))))];
   const rc = site();
   if (rc) kids.unshift(accountBlock(rc));
@@ -1212,27 +1318,28 @@ function renderFoot() {                         // a note appears only when the 
 }
 function accountBlock(rc) {                       // the site only: sign in with Google so the list follows the person to any device
   const user = rc.user, box = h('div', { class: 'acct' });
-  const privacy = h('a', { class: 'link', href: 'privacy.html', text: 'Як зберігаються дані' });
+  const privacy = h('a', { class: 'link', href: tr('privacy.html', 'privacy-en.html'), text: tr('Як зберігаються дані', 'How your data is kept') });
   if (!user) {
-    box.append(h('p', { class: 'store-note', text: 'Список людей зберігається лише в цьому браузері. Увійдіть через Google, і він буде з вами на всіх пристроях.' }),
-      h('div', { class: 'acct-row' }, h('button', { class: 'btn quiet', type: 'button', 'data-f': 'signin', text: 'Увійти через Google', onclick: () => rc.signIn().catch(e => { if (e && e.message) alertNote(e.message); }) }), privacy));
+    box.append(h('p', { class: 'store-note', text: tr('Список людей зберігається лише в цьому браузері. Увійдіть через Google, і він буде з вами на всіх пристроях.', 'The list of people is kept in this browser only. Sign in with Google and it will be with you on every device.') }),
+      h('div', { class: 'acct-row' }, h('button', { class: 'btn quiet', type: 'button', 'data-f': 'signin', text: tr('Увійти через Google', 'Sign in with Google'), onclick: () => rc.signIn().catch(e => { if (e && e.message) alertNote(e.message); }) }), privacy));
     return box;
   }
-  const note = store.mode === 'cloud' ? 'Ви увійшли як ' + (user.email || 'користувач Google') + '. Список зберігається у вашому акаунті.'
-    : store.mode === 'readonly' || store.slow ? 'Ви увійшли як ' + (user.email || 'користувач Google') + '. Сховище зараз недоступне, показую збережену копію списку.'
-    : 'Ви увійшли як ' + (user.email || 'користувач Google') + '.';
+  const who = tr('Ви увійшли як ', 'Signed in as ') + (user.email || tr('користувач Google', 'a Google user'));
+  const note = store.mode === 'cloud' ? who + tr('. Список зберігається у вашому акаунті.', '. The list is kept in your account.')
+    : store.mode === 'readonly' || store.slow ? who + tr('. Сховище зараз недоступне, показую збережену копію списку.', '. The storage is unavailable right now, showing a saved copy of the list.')
+    : who + '.';
   box.append(h('p', { class: 'store-note', text: note }),
     h('div', { class: 'acct-row' },
-      h('button', { class: 'btn quiet', type: 'button', 'data-f': 'signout', text: 'Вийти', onclick: () => { lsSet({ list: null, uid: null, p1: null, p2: null }); rc.signOut(); } }),
-      h('button', { class: 'btn danger', type: 'button', 'data-f': 'wipe', text: 'Видалити мої дані', onclick: () => {
-        if (!window.confirm('Видалити ваш список людей з акаунта назавжди? Повернути його буде неможливо.')) return;
+      h('button', { class: 'btn quiet', type: 'button', 'data-f': 'signout', text: tr('Вийти', 'Sign out'), onclick: () => { lsSet({ list: null, uid: null, p1: null, p2: null }); rc.signOut(); } }),
+      h('button', { class: 'btn danger', type: 'button', 'data-f': 'wipe', text: tr('Видалити мої дані', 'Delete my data'), onclick: () => {
+        if (!window.confirm(tr('Видалити ваш список людей з акаунта назавжди? Повернути його буде неможливо.', 'Delete your list of people from the account for good? It cannot be restored.'))) return;
         store.wiping = true; lsSet({ list: null, uid: null, p1: null, p2: null }); rc.wipe(store.doc);
       } }),
       privacy));
   return box;
 }
 function alertNote(text) {
-  const n = h('p', { class: 'store-note', text: 'Увійти не вдалося: ' + text });
+  const n = h('p', { class: 'store-note', text: tr('Увійти не вдалося: ', 'Sign-in failed: ') + text });
   $('#foot').prepend(n); setTimeout(() => n.remove(), 8000);
 }
 
@@ -1267,32 +1374,32 @@ function choose(id) {
 function renderSheet() {
   const sh = state.sheet; if (!sh) return;
   const title = $('#sheet-title'), body = $('#sheet-body');
-  if (sh.mode === 'form') { title.textContent = sh.edit ? 'Змінити дані' : 'Нова людина'; body.replaceChildren(personForm(sh)); return; }
-  title.textContent = sh.slot === 'p2' ? 'Друга особа' : 'Перша особа';
+  if (sh.mode === 'form') { title.textContent = sh.edit ? tr('Змінити дані', 'Edit details') : tr('Нова людина', 'New person'); body.replaceChildren(personForm(sh)); return; }
+  title.textContent = sh.slot === 'p2' ? tr('Друга особа', 'Second person') : tr('Перша особа', 'First person');
   const d = cur(), p = parts(d), kids = [];
-  if (!canEdit()) kids.push(h('p', { class: 'note', text: 'Список можна буде змінювати, коли з’явиться зв’язок зі сховищем. Обирати людей можна вже зараз.' }));
-  kids.push(h('p', { class: 'cap', text: 'Підсумок на ' + two(p.d) + '.' + two(p.m) }));
+  if (!canEdit()) kids.push(h('p', { class: 'note', text: tr('Список можна буде змінювати, коли з’явиться зв’язок зі сховищем. Обирати людей можна вже зараз.', 'The list can be changed once the storage is reachable. You can already pick people.') }));
+  kids.push(h('p', { class: 'cap', text: tr('Підсумок на ', 'Summary on ') + (LANG === 'en' ? MONTHS_SHORT[p.m - 1] + ' ' + p.d : two(p.d) + '.' + two(p.m)) }));
   for (const g of state.groups) {
     const members = state.people.filter(x => x.group === g.id);
     if (!members.length) continue;
     if (sh.rename === g.id) {
-      const input = h('input', { class: 'inp', id: 'grp-name', type: 'text', maxlength: '40', value: g.name, 'aria-label': 'Назва групи' });
-      kids.push(h('form', { class: 'grp-form', onsubmit: e => { e.preventDefault(); g.name = input.value.trim().slice(0, 40); sh.rename = null; save(); renderSheet(); } }, input, h('button', { class: 'btn quiet', type: 'submit', text: 'Готово' })));
+      const input = h('input', { class: 'inp', id: 'grp-name', type: 'text', maxlength: '40', value: g.name, 'aria-label': tr('Назва групи', 'Group name') });
+      kids.push(h('form', { class: 'grp-form', onsubmit: e => { e.preventDefault(); g.name = input.value.trim().slice(0, 40); sh.rename = null; save(); renderSheet(); } }, input, h('button', { class: 'btn quiet', type: 'submit', text: tr('Готово', 'Done') })));
     } else {
-      kids.push(h('div', { class: 'grp-head' }, h('span', { text: g.name || 'Без назви' }),
-        canEdit() ? h('button', { class: 'link', type: 'button', text: 'Перейменувати', 'aria-label': 'Перейменувати групу: ' + (g.name || 'без назви'), onclick: () => { sh.rename = g.id; renderSheet(); const f = $('#grp-name'); if (f) f.focus(); } }) : null));
+      kids.push(h('div', { class: 'grp-head' }, h('span', { text: g.name || tr('Без назви', 'Untitled') }),
+        canEdit() ? h('button', { class: 'link', type: 'button', text: tr('Перейменувати', 'Rename'), 'aria-label': tr('Перейменувати групу: ', 'Rename group: ') + (g.name || tr('без назви', 'untitled')), onclick: () => { sh.rename = g.id; renderSheet(); const f = $('#grp-name'); if (f) f.focus(); } }) : null));
     }
     for (const person of members) {
       const mine = state[sh.slot] === person.id, theirs = state[sh.slot === 'p1' ? 'p2' : 'p1'] === person.id;
       kids.push(h('div', { class: 'person' },
         h('button', { class: 'pick', type: 'button', 'aria-pressed': mine ? 'true' : 'false', onclick: () => choose(person.id) },
           h('span', { html: mine ? ICON.check : '' }),
-          h('span', null, h('span', { class: 'pn', text: person.name }), h('span', { class: 'pb', text: longDate(person.b) + (theirs ? (sh.slot === 'p1' ? ', друга особа' : ', перша особа') : '') }))),
+          h('span', null, h('span', { class: 'pn', text: person.name }), h('span', { class: 'pb', text: longDate(person.b) + (theirs ? (sh.slot === 'p1' ? tr(', друга особа', ', second person') : tr(', перша особа', ', first person')) : '') }))),
         h('span', { class: 'psum', text: fmt(rhythmsAt(d - person.b)[4]) }),
-        canEdit() ? h('button', { class: 'iconbtn', type: 'button', 'aria-label': 'Змінити дані: ' + person.name, html: ICON.pencil, onclick: () => { sh.mode = 'form'; sh.edit = person.id; sh.confirm = false; sh.error = ''; renderSheet(); } }) : h('span')));
+        canEdit() ? h('button', { class: 'iconbtn', type: 'button', 'aria-label': tr('Змінити дані: ', 'Edit details: ') + person.name, html: ICON.pencil, onclick: () => { sh.mode = 'form'; sh.edit = person.id; sh.confirm = false; sh.error = ''; renderSheet(); } }) : h('span')));
     }
   }
-  if (canEdit()) kids.push(h('button', { class: 'btn quiet wide', type: 'button', text: 'Додати людину', onclick: () => { sh.mode = 'form'; sh.edit = null; sh.error = ''; renderSheet(); const f = $('#f-name'); if (f) f.focus(); } }));
+  if (canEdit()) kids.push(h('button', { class: 'btn quiet wide', type: 'button', text: tr('Додати людину', 'Add a person'), onclick: () => { sh.mode = 'form'; sh.edit = null; sh.error = ''; renderSheet(); const f = $('#f-name'); if (f) f.focus(); } }));
   body.replaceChildren(...kids);
 }
 function personForm(sh) {
@@ -1301,20 +1408,20 @@ function personForm(sh) {
   const name = h('input', { class: 'inp', id: 'f-name', type: 'text', maxlength: '60', autocomplete: 'off', value: person ? person.name : '' });
   const birth = h('input', { class: 'inp', id: 'f-birth', type: 'date', min: '1900-01-01', max: iso(state.today), value: person ? person.birth : '' });
   const group = h('select', { class: 'inp', id: 'f-group' });
-  for (const g of state.groups) if (state.people.some(x => x.group === g.id)) group.append(h('option', { value: g.id, text: g.name || 'Без назви' }));
-  group.append(h('option', { value: '', text: 'Нова група…' }));
+  for (const g of state.groups) if (state.people.some(x => x.group === g.id)) group.append(h('option', { value: g.id, text: g.name || tr('Без назви', 'Untitled') }));
+  group.append(h('option', { value: '', text: tr('Нова група…', 'New group…') }));
   group.value = base ? base.group : '';
   const fresh = h('input', { class: 'inp', id: 'f-newgroup', type: 'text', maxlength: '40', autocomplete: 'off' });
-  const freshField = h('div', { class: 'field', hidden: group.value !== '' }, h('label', { for: 'f-newgroup', text: 'Назва нової групи' }), fresh);
+  const freshField = h('div', { class: 'field', hidden: group.value !== '' }, h('label', { for: 'f-newgroup', text: tr('Назва нової групи', 'New group name') }), fresh);
   group.addEventListener('change', () => { freshField.hidden = group.value !== ''; if (!freshField.hidden) fresh.focus(); });
   const err = h('p', { class: 'err', role: 'alert', hidden: !sh.error, text: sh.error });
   const fail = t => { sh.error = t; err.textContent = t; err.hidden = false; };
   const form = h('form', { class: 'form', novalidate: true, onsubmit: e => {
     e.preventDefault();
     const nm = name.value.trim().slice(0, 60), b = fromIso(birth.value);
-    if (!nm) { fail('Впишіть ім’я.'); name.focus(); return; }
-    if (b == null) { fail('Оберіть дату народження: день, місяць і рік.'); birth.focus(); return; }
-    if (b > state.today) { fail('Дата народження не може бути пізнішою за сьогодні.'); birth.focus(); return; }
+    if (!nm) { fail(tr('Впишіть ім’я.', 'Enter a name.')); name.focus(); return; }
+    if (b == null) { fail(tr('Оберіть дату народження: день, місяць і рік.', 'Choose the date of birth: day, month and year.')); birth.focus(); return; }
+    if (b > state.today) { fail(tr('Дата народження не може бути пізнішою за сьогодні.', 'The date of birth cannot be later than today.')); birth.focus(); return; }
     let gid = group.value;
     if (!gid) { gid = newId('g'); state.groups.push({ id: gid, name: fresh.value.trim().slice(0, 40) }); }
     if (person) { person.name = nm; person.birth = iso(b); person.b = b; person.group = gid; }
@@ -1322,15 +1429,15 @@ function personForm(sh) {
     tidy(); save(); savePrefs();
     if (person) { sh.mode = 'list'; sh.edit = null; sh.error = ''; renderAll(); } else { closeSheet(); renderAll(); }
   } },
-    h('div', { class: 'field' }, h('label', { for: 'f-name', text: 'Ім’я' }), name),
-    h('div', { class: 'field' }, h('label', { for: 'f-birth', text: 'Дата народження' }), birth),
-    h('div', { class: 'field' }, h('label', { for: 'f-group', text: 'Група' }), group),
+    h('div', { class: 'field' }, h('label', { for: 'f-name', text: tr('Ім’я', 'Name') }), name),
+    h('div', { class: 'field' }, h('label', { for: 'f-birth', text: tr('Дата народження', 'Date of birth') }), birth),
+    h('div', { class: 'field' }, h('label', { for: 'f-group', text: tr('Група', 'Group') }), group),
     freshField, err,
     h('div', { class: 'actions' },
-      h('button', { class: 'btn', type: 'submit', text: 'Зберегти' }),
-      h('button', { class: 'btn quiet', type: 'button', text: 'Скасувати', onclick: () => { if (state.people.length) { sh.mode = 'list'; sh.edit = null; sh.error = ''; renderSheet(); } else closeSheet(); } }),
-      person ? h('button', { class: 'btn danger', type: 'button', text: sh.confirm ? 'Так, видалити' : 'Видалити', onclick: e => {
-        if (!sh.confirm) { sh.confirm = true; e.currentTarget.textContent = 'Так, видалити'; return; }
+      h('button', { class: 'btn', type: 'submit', text: tr('Зберегти', 'Save') }),
+      h('button', { class: 'btn quiet', type: 'button', text: tr('Скасувати', 'Cancel'), onclick: () => { if (state.people.length) { sh.mode = 'list'; sh.edit = null; sh.error = ''; renderSheet(); } else closeSheet(); } }),
+      person ? h('button', { class: 'btn danger', type: 'button', text: sh.confirm ? tr('Так, видалити', 'Yes, delete') : tr('Видалити', 'Delete'), onclick: e => {
+        if (!sh.confirm) { sh.confirm = true; e.currentTarget.textContent = tr('Так, видалити', 'Yes, delete'); return; }
         state.people = state.people.filter(x => x.id !== person.id);
         tidy(); fixSelection(); save(); savePrefs();
         if (state.people.length) { sh.mode = 'list'; sh.edit = null; sh.confirm = false; renderAll(); } else { closeSheet(); renderAll(); }
@@ -1342,8 +1449,8 @@ function tidy() {                               // groups without people are dro
 }
 
 /* ------------------------------------------------------------------ events */
-$('#prev').innerHTML = ICON.left + '<span>Тиждень</span>';
-$('#next').innerHTML = '<span>Тиждень</span>' + ICON.right;
+$('#prev').innerHTML = ICON.left + '<span></span>';
+$('#next').innerHTML = '<span></span>' + ICON.right;
 $('#dprev').innerHTML = ICON.left;
 $('#dnext').innerHTML = ICON.right;
 $('#sheet-close').innerHTML = ICON.close;
@@ -1418,6 +1525,8 @@ function takeImport() {                        // the site only: a link ending i
   } catch (e) { /* a broken link changes nothing */ }
   try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { location.hash = ''; }
 }
+['gesturestart', 'gesturechange'].forEach(ev => document.addEventListener(ev, e => e.preventDefault(), { passive: false }));   // iOS Safari ignores user-scalable=no: block the pinch itself
+document.addEventListener('touchmove', e => { if (e.scale !== undefined && e.scale !== 1) e.preventDefault(); }, { passive: false });
 function start(saved) {
   takeImport();
   const s = lsGet();
@@ -1426,6 +1535,7 @@ function start(saved) {
   state.p2 = typeof s.p2 === 'string' ? s.p2 : null;
   if (Array.isArray(s.hidden)) state.hidden = new Set(s.hidden.filter(k => SERIES.some(x => x.key === k)));
   setTheme(s.theme);
+  applyLang(s.lang === 'en' || s.lang === 'uk' ? s.lang : defaultLang());
   if (s.list) { const n = normalize(s.list); state.groups = n.groups; state.people = n.people; state.ready = n.people.length > 0; }
   if (saved && typeof saved.sel === 'number' && typeof saved.start === 'number') { state.sel = state.today + saved.sel; state.start = state.today + saved.start; }
   renderAll();

@@ -25,6 +25,7 @@ s = s[:i] + inject + s[i:]
 open(os.path.join(root, 'index.html'), 'w', encoding='utf-8').write(s)
 shutil.copy(os.path.join(tools, 'site_cloud.js'), os.path.join(root, 'cloud.js'))
 shutil.copy(os.path.join(tools, 'privacy.html'), os.path.join(root, 'privacy.html'))
+shutil.copy(os.path.join(tools, 'privacy-en.html'), os.path.join(root, 'privacy-en.html'))
 os.makedirs(os.path.join(root, 'fonts'), exist_ok=True)
 for f in os.listdir(os.path.join(src, 'fonts')): shutil.copy(os.path.join(src, 'fonts', f), os.path.join(root, 'fonts', f))
 open(os.path.join(root, 'CNAME'), 'w').write('rtm.onl\n')
