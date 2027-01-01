@@ -5,6 +5,6 @@ try{if(k)localStorage.setItem('dim.k',k);else k=localStorage.getItem('dim.k')||'
 if(!k)return say('Відкрийте повне посилання, яке вам надіслали.');
 try{const raw=Uint8Array.from(atob(k.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));const key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
 window.__dimEF=async f=>{const q=await fetch(f);if(!q.ok)throw Error(q.status);const b=new Uint8Array(await q.arrayBuffer());const z=await crypto.subtle.decrypt({name:'AES-GCM',iv:b.subarray(0,12)},key,b.subarray(12));return new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()};
-const h=new TextDecoder().decode(await __dimEF('9a32753e6f6d2e70.bin'));document.open();document.write(h);document.close()}
+const h=new TextDecoder().decode(await __dimEF('9426e1b71b88626a.bin'));document.open();document.write(h);document.close()}
 catch(e){console.error(e);say('Не вдалося відкрити. Перевірте, чи посилання скопійовано повністю, і спробуйте ще раз.')}})()
 </script></body></html>
